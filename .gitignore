@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw captures supplied for the site (processed copies live in public/projects)
+/imagr
