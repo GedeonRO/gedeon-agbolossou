@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import type { Dictionary } from "@/content/dictionary";
+import type { Locale } from "@/lib/i18n";
 import { site } from "@/content/site";
-import { ArrowUpRight, Check, Copy, GitHub, LinkedIn, Mail, XLogo } from "./icons";
+import { ArrowUpRight, Check, Copy, Download, GitHub, LinkedIn, Mail, XLogo } from "./icons";
 import { Reveal } from "./motion";
 
-export function Contact({ t }: { t: Dictionary["contact"] }) {
+export function Contact({ lang, t, cvLabel }: { lang: Locale; t: Dictionary["contact"]; cvLabel: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -29,14 +30,14 @@ export function Contact({ t }: { t: Dictionary["contact"] }) {
   return (
     <section id="contact" aria-labelledby="contact-title" className="relative isolate overflow-hidden py-32 sm:py-44">
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <div className="absolute top-1/2 left-1/2 size-[70vmax] -translate-x-1/2 -translate-y-1/2 animate-aurora rounded-full bg-[radial-gradient(circle,rgb(139_123_255/0.22),rgb(77_226_240/0.08)_40%,transparent_65%)] blur-2xl" />
+        <div className="absolute top-1/2 left-1/2 size-[70vmax] -translate-x-1/2 -translate-y-1/2 animate-aurora rounded-full bg-[radial-gradient(circle,rgb(139_123_255/0.22),rgb(77_226_240/0.08)_40%,transparent_65%)]" />
         <div className="grid-lines absolute inset-0" />
       </div>
 
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
         <Reveal>
           <p className="mb-6 font-mono text-xs tracking-[0.2em] text-dim uppercase">
-            <span className="text-acid">04</span> — {t.eyebrow}
+            <span className="text-acid">05</span> — {t.eyebrow}
           </p>
           <h2
             id="contact-title"
@@ -99,6 +100,16 @@ export function Contact({ t }: { t: Dictionary["contact"] }) {
                 </a>
               </li>
             ))}
+            <li>
+              <a
+                href={site.cv[lang]}
+                download
+                className="group flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-fg"
+              >
+                <Download className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" />
+                {cvLabel}
+              </a>
+            </li>
           </ul>
         </Reveal>
       </div>

@@ -51,6 +51,20 @@ export const ArrowUp = (props: IconProps) => (
   </Icon>
 );
 
+export const Download = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+  </Icon>
+);
+
+export const Workflow = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="3" y="3.5" width="6" height="6" rx="1.5" />
+    <rect x="15" y="14.5" width="6" height="6" rx="1.5" />
+    <path d="M9 6.5h4a2 2 0 0 1 2 2v6" />
+  </Icon>
+);
+
 export const Copy = (props: IconProps) => (
   <Icon {...props}>
     <rect x="9" y="9" width="11" height="11" rx="2.5" />

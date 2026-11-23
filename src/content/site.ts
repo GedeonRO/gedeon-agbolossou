@@ -2,6 +2,7 @@
 export const site = {
   name: "Gédéon Agbolossou",
   initials: "GA",
+  location: "Lomé, Togo",
   // Absolute URL used by the sitemap, canonical links and social previews.
   // Set NEXT_PUBLIC_SITE_URL to the final domain; on Vercel the production
   // domain is used automatically until then.
@@ -12,6 +13,11 @@ export const site = {
       : "http://localhost:3000"),
   // The address recruiters and clients write to.
   email: "gedeonbenoit24@gmail.com",
+  // Resume PDFs offered for download, one per site language.
+  cv: {
+    fr: "/cv/gedeon-agbolossou-cv-fr.pdf",
+    en: "/cv/gedeon-agbolossou-resume-en.pdf",
+  },
   // Shows the "available for new projects" badge in the hero.
   available: true,
   links: {

@@ -22,7 +22,7 @@ export function Marquee() {
                 <span key={`${item}-${i}`} className="flex items-center">
                   <span
                     className={`px-6 font-display text-[clamp(1.75rem,4vw,3.25rem)] leading-tight font-semibold tracking-tight ${
-                      (i + row) % 2 ? "text-transparent [-webkit-text-stroke:1px_var(--color-line-strong)]" : "text-fg/90"
+                      (i + row) % 2 ? "text-dim" : "text-fg/90"
                     }`}
                   >
                     {item}

@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import { useReducedMotion } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Project, Shot } from "@/content/projects";
 import type { Locale } from "@/lib/i18n";
 
 // Muted loop that only plays while on screen (and never with reduced motion).
-export function AutoplayVideo({ video, label, className = "" }: { video: NonNullable<Project["media"]["video"]>; label: string; className?: string }) {
+// Its poster is a lazy, responsive image laid over the video until it plays,
+// rather than the poster attribute, which always fetches the full-size file.
+export function AutoplayVideo({ video, label, sizes }: { video: NonNullable<Project["media"]["video"]>; label: string; sizes: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -26,20 +29,29 @@ export function AutoplayVideo({ video, label, className = "" }: { video: NonNull
   }, [reduce]);
 
   return (
-    <video
-      ref={ref}
-      muted
-      loop
-      playsInline
-      preload="none"
-      poster={video.poster}
-      width={video.width}
-      height={video.height}
-      aria-label={label}
-      className={`block h-auto w-full ${className}`}
-    >
-      <source src={video.src} type="video/mp4" />
-    </video>
+    <div className="relative">
+      <video
+        ref={ref}
+        muted
+        loop
+        playsInline
+        preload="none"
+        width={video.width}
+        height={video.height}
+        aria-label={label}
+        onPlaying={() => setPlaying(true)}
+        className="block h-auto w-full"
+      >
+        <source src={video.src} type="video/mp4" />
+      </video>
+      <Image
+        src={video.poster}
+        alt=""
+        fill
+        sizes={sizes}
+        className={`object-cover transition-opacity duration-500 ${playing ? "opacity-0" : "opacity-100"}`}
+      />
+    </div>
   );
 }
 
@@ -71,7 +83,7 @@ export function Screen({ project, lang, sizes }: { project: Project; lang: Local
   return (
     <Frame frame={media.frame}>
       {media.video ? (
-        <AutoplayVideo video={media.video} label={media.video.alt[lang]} />
+        <AutoplayVideo video={media.video} label={media.video.alt[lang]} sizes={sizes} />
       ) : media.cover ? (
         <Image
           src={media.cover.src}

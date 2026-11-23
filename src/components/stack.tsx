@@ -6,7 +6,7 @@ export function Stack({ t }: { t: Dictionary["stack"] }) {
   return (
     <section id="stack" aria-labelledby="stack-title" className="relative py-28 sm:py-36">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading id="stack-title" index="03" eyebrow={t.eyebrow} title={t.title} />
+        <SectionHeading id="stack-title" index="04" eyebrow={t.eyebrow} title={t.title} />
 
         <dl className="mt-16 border-t border-line">
           {t.groups.map((group, i) => (

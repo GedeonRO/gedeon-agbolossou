@@ -46,6 +46,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next internals and any file with an extension (images, sitemap.xml…).
-  matcher: ["/((?!_next|api|.*\\..*).*)"],
+  // Paths without a locale (to redirect them) and case studies (to 404 unknown
+  // slugs). Next internals, files with an extension and the localized pages
+  // themselves skip the proxy and are served straight from the cache.
+  matcher: ["/((?!_next|api|fr(?:/|$)|en(?:/|$)|.*\\..*).*)", "/:lang(fr|en)/work/:slug*"],
 };

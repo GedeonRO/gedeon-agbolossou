@@ -56,7 +56,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
 
       {/* Header */}
       <header className="mx-auto max-w-6xl px-4 pt-32 sm:px-6 sm:pt-40">
-        <Reveal>
+        <div className="animate-settle">
           <Link
             href={`/${lang}#work`}
             className="group inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted transition-colors hover:border-line-strong hover:text-fg"
@@ -75,9 +75,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
           <p className="mt-8 max-w-3xl text-[clamp(1.25rem,2.4vw,1.75rem)] leading-snug text-fg/90 text-balance">
             {project.tagline[lang]}
           </p>
-        </Reveal>
+        </div>
 
-        <Reveal delay={0.1}>
+        <div className="animate-enter" style={{ animationDelay: "0.1s" }}>
           <dl className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
             {[
               [t.work.year, project.year[lang]],
@@ -107,11 +107,11 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
               ))}
             </ul>
           ) : null}
-        </Reveal>
+        </div>
       </header>
 
       {/* Main visual: the framed recording, or the app's phone screens */}
-      <Reveal delay={0.15} className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto mt-16 max-w-6xl animate-enter px-4 sm:px-6" style={{ animationDelay: "0.2s" }}>
         <div className="relative isolate overflow-hidden rounded-[2rem] border border-line" style={{ background: backdrop }}>
           <div aria-hidden="true" className="grid-lines absolute inset-0 -z-10 opacity-60" />
           {media.display === "phones" && media.phones ? (
@@ -131,7 +131,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
             </div>
           )}
         </div>
-      </Reveal>
+      </div>
 
       {/* Metrics */}
       <section aria-label={t.caseStudy.highlights} className="mx-auto max-w-6xl px-4 sm:px-6">

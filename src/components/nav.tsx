@@ -23,6 +23,7 @@ export function Nav({ lang, t }: NavProps) {
 
   const links = [
     { href: `/${lang}#work`, label: t.work },
+    { href: `/${lang}#about`, label: t.about },
     { href: `/${lang}#expertise`, label: t.expertise },
     { href: `/${lang}#stack`, label: t.stack },
   ];
@@ -40,12 +41,12 @@ export function Nav({ lang, t }: NavProps) {
             : "border-transparent bg-transparent"
         }`}
       >
-        <Link href={`/${lang}`} className="group flex items-center gap-3 rounded-full pr-2" aria-label={`${site.name}, ${t.home}`}>
-          <span className="relative grid size-9 place-items-center overflow-hidden rounded-full bg-fg font-display text-sm font-bold text-ink">
+        <Link href={`/${lang}`} className="group flex items-center gap-3 rounded-full pr-2">
+          <span aria-hidden="true" className="relative grid size-9 place-items-center overflow-hidden rounded-full bg-fg font-display text-sm font-bold text-ink">
             <span className="absolute inset-0 bg-[conic-gradient(from_180deg,var(--color-acid),var(--color-cyan),var(--color-violet),var(--color-rose),var(--color-acid))] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
             <span className="relative">{site.initials}</span>
           </span>
-          <span className="hidden font-display text-sm font-semibold tracking-tight sm:block">{site.name}</span>
+          <span className="sr-only font-display text-sm font-semibold tracking-tight sm:not-sr-only">{site.name}</span>
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">
@@ -69,7 +70,6 @@ export function Nav({ lang, t }: NavProps) {
                 href={localeHref(locale)}
                 hrefLang={locale}
                 aria-current={locale === lang ? "true" : undefined}
-                aria-label={locale === lang ? undefined : t.switchTo}
                 onClick={() => {
                   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
                 }}
@@ -78,6 +78,7 @@ export function Nav({ lang, t }: NavProps) {
                 }`}
               >
                 {locale}
+                {locale === lang ? null : <span className="sr-only"> — {t.switchTo}</span>}
               </Link>
             ))}
           </div>

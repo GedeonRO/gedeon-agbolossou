@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { About } from "@/components/about";
 import { Contact } from "@/components/contact";
 import { Expertise } from "@/components/expertise";
 import { Hero } from "@/components/hero";
@@ -33,9 +34,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
+      <About lang={lang} t={t.about} />
       <Expertise t={t.expertise} />
       <Stack t={t.stack} />
-      <Contact t={t.contact} />
+      <Contact lang={lang} t={t.contact} cvLabel={t.about.cv} />
     </main>
   );
 }
