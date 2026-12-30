@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { projects } from "@/content/projects";
+import { ADMIN_SEGMENT, adminPath } from "@/lib/admin/config";
 import {
   defaultLocale,
   hasLocale,
@@ -27,6 +28,22 @@ function preferredLocale(request: NextRequest): Locale {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const [, first = "", ...rest] = pathname.split("/");
+
+  // The admin's own folder is never served directly: it answers like any missing page.
+  if (first === ADMIN_SEGMENT) {
+    request.nextUrl.pathname = `/${defaultLocale}/not-found`;
+    return NextResponse.rewrite(request.nextUrl);
+  }
+
+  // The admin lives behind a secret first segment that only the environment knows.
+  if (first !== "" && first === adminPath()) {
+    request.nextUrl.pathname = ["", ADMIN_SEGMENT, ...rest].join("/");
+    const response = NextResponse.rewrite(request.nextUrl);
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   // Unknown case studies would otherwise stream with a 200 status (the page is
   // partially prerendered), so send them to the catch-all, which answers 404.
