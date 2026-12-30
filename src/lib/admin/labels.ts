@@ -5,15 +5,21 @@ import type { PageKind } from "@/lib/tracking/page";
 import type { EventName } from "@/lib/tracking/protocol";
 import type { Device } from "@/lib/tracking/user-agent";
 
-const SECTION_LABELS: Record<string, string> = {
-  work: "Projets",
-  about: "À propos",
-  expertise: "Expertise",
-  stack: "Stack",
-  contact: "Contact",
-};
+// Maps, not plain objects: the keys looked up come from the browser, and a
+// plain object would answer "constructor" or "toString" with a function.
+const SECTION_LABELS = new Map([
+  ["work", "Projets"],
+  ["about", "À propos"],
+  ["expertise", "Expertise"],
+  ["stack", "Stack"],
+  ["contact", "Contact"],
+]);
 
-const NETWORK_LABELS: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub", x: "X" };
+const NETWORK_LABELS = new Map([
+  ["linkedin", "LinkedIn"],
+  ["github", "GitHub"],
+  ["x", "X"],
+]);
 
 const projectName = (slug: string | null | undefined) => (slug ? (getProject(slug)?.name ?? slug) : null);
 
@@ -24,7 +30,7 @@ export function pageLabel(kind: PageKind, projectSlug: string | null): string {
 }
 
 export function sectionLabel(section: string): string {
-  return SECTION_LABELS[section] ?? section;
+  return SECTION_LABELS.get(section) ?? section;
 }
 
 export function eventLabel(name: EventName, props: Record<string, string>): string {
@@ -37,7 +43,7 @@ export function eventLabel(name: EventName, props: Record<string, string>): stri
     case "email_open":
       return "E-mail ouvert";
     case "social_click":
-      return props.network ? (NETWORK_LABELS[props.network] ?? props.network) : "Réseau social";
+      return props.network ? (NETWORK_LABELS.get(props.network) ?? props.network) : "Réseau social";
     case "project_open":
       return withDetail("Projet", projectName(props.slug));
     case "project_link": {

@@ -92,3 +92,16 @@ test("formatDay and formatClock are absolute, in UTC", () => {
   expect(formatDay(new Date("2026-12-30T09:10:05Z"))).toBe("30 déc. 2026");
   expect(formatClock(new Date("2026-12-30T09:10:05Z"))).toBe("09:10:05");
 });
+
+// Event details come from the browser, so anyone can send any word. Words that
+// name something every JavaScript object has ("constructor", "toString"…) must
+// stay plain text: a label that is not a string breaks the page that shows it.
+test("a detail named like a built-in property is shown as it came", () => {
+  for (const word of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__"]) {
+    expect(eventLabel("social_click", { network: word })).toBe(word);
+    expect(sectionLabel(word)).toBe(word);
+    expect(eventLabel("section_view", { section: word })).toBe(`Section ${word}`);
+    expect(eventLabel("project_open", { slug: word })).toBe(`Projet ${word}`);
+    expect(pageLabel("project", word)).toBe(word);
+  }
+});
