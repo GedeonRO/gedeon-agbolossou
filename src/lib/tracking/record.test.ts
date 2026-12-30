@@ -130,6 +130,36 @@ test("a late message for a known page stays with its visit", async () => {
   expect(await db.select().from(visits)).toHaveLength(1);
 });
 
+// The browser's first message says where the visitor comes from. Two messages
+// sent close together (a cold start is enough) can be written in either order.
+test("an arrival written after a later message of its page still gives the visit its provenance", async () => {
+  const db = await createTestDb();
+  await send(db, { message: { arrival: null, durationMs: 2_000 } });
+  await send(db, { message: { arrival: { referrer: null, ref: "acme", utm: { ...NO_UTM, source: "cv" } } } });
+
+  const all = await db.select().from(visits);
+  expect(all).toHaveLength(1);
+  expect(all[0]).toMatchObject({ ref: "acme", source: "Lien personnalisé", utmSource: "cv" });
+  const pages = await db.select().from(pageviews);
+  expect(pages).toHaveLength(1);
+  expect(pages[0].durationMs).toBe(2_000);
+});
+
+test("a late arrival never rewrites a provenance that is already known", async () => {
+  const db = await createTestDb();
+  await send(db);
+  await send(db, { message: { arrival: arrive("acme") } });
+  expect(await db.select().from(visits)).toMatchObject([{ source: "LinkedIn", ref: null }]);
+});
+
+test("a late arrival only speaks for the page that opened the visit", async () => {
+  const db = await createTestDb();
+  await send(db, { message: { arrival: arrive(null) } });
+  await send(db, { now: at(1), message: { page: { id: id(11), path: "/fr/work/boble" }, arrival: null } });
+  await send(db, { now: at(1), message: { page: { id: id(11), path: "/fr/work/boble" }, arrival: arrive("acme") } });
+  expect(await db.select().from(visits)).toMatchObject([{ source: "Direct", ref: null }]);
+});
+
 test("a lost first message still records, as Direct", async () => {
   const db = await createTestDb();
   await send(db, { message: { arrival: null, page: { id: id(10), path: "/en/work/boble" } } });

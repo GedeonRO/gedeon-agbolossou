@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { events, type NewVisit, pageviews, visits } from "@/db/schema";
 import { classifyPath } from "./page";
@@ -124,6 +124,35 @@ async function visitForNewPage(tx: Tx, input: RecordInput): Promise<string | nul
   return created.id;
 }
 
+// The first message of a page load says where the visitor comes from. When a
+// later message of the same page was written before it, the visit was created
+// without that knowledge: fill it in now. Only for the page that opened the
+// visit, and only while nothing is known, so a provenance is never rewritten.
+async function adoptLateArrival(tx: Tx, visitId: string, input: RecordInput): Promise<void> {
+  const [opening] = await tx
+    .select({ id: pageviews.id })
+    .from(pageviews)
+    .where(eq(pageviews.visitId, visitId))
+    .orderBy(asc(pageviews.startedAt), asc(pageviews.id))
+    .limit(1);
+  if (opening?.id !== input.message.page.id) return;
+
+  await tx
+    .update(visits)
+    .set(await provenanceOf(tx, null, input))
+    .where(
+      and(
+        eq(visits.id, visitId),
+        eq(visits.source, DIRECT_SOURCE),
+        isNull(visits.ref),
+        isNull(visits.referrerHost),
+        isNull(visits.utmSource),
+        isNull(visits.utmMedium),
+        isNull(visits.utmCampaign),
+      ),
+    );
+}
+
 // Writes one message from the browser: its page view, its events, and the
 // visit they belong to.
 export async function recordMessage(db: Db, input: RecordInput): Promise<void> {
@@ -153,6 +182,7 @@ export async function recordMessage(db: Db, input: RecordInput): Promise<void> {
         .update(pageviews)
         .set({ durationMs: sql`greatest(${pageviews.durationMs}, ${message.durationMs})` })
         .where(eq(pageviews.id, message.page.id));
+      if (message.arrival) await adoptLateArrival(tx, visitId, input);
     } else {
       const found = await visitForNewPage(tx, input);
       if (!found) return;
