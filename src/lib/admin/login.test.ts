@@ -60,3 +60,15 @@ test("the stored origin is not the ip", async () => {
   await tryLogin(db, "wrong");
   expect(JSON.stringify(await db.select().from(loginAttempts))).not.toContain("203.0.113.7");
 });
+
+// Requests that arrive together must not each see "fewer than five failures"
+// before any of them is recorded.
+test("a burst of wrong passwords gets five tries, however many arrive at once", async () => {
+  const db = await createTestDb();
+  const results = await Promise.all(Array.from({ length: 20 }, () => tryLogin(db, "wrong")));
+  const reasons = results.map((result) => (result.ok ? "ok" : result.reason));
+  expect(reasons.filter((reason) => reason === "invalid")).toHaveLength(5);
+  expect(reasons.filter((reason) => reason === "blocked")).toHaveLength(15);
+  expect(await db.select().from(loginAttempts)).toHaveLength(5);
+  expect(await tryLogin(db, "correct horse", 1)).toEqual({ ok: false, reason: "blocked" });
+});

@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { desc, eq, lt } from "drizzle-orm";
+import { desc, eq, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { loginAttempts } from "@/db/schema";
 import { type AdminEnv, createSessionToken, sessionKey } from "./session";
@@ -22,7 +22,9 @@ export function originHash(secret: string, ip: string | null): string {
   return createHmac("sha256", secret).update(`login:${ip ?? "unknown"}`).digest("hex");
 }
 
-async function isBlocked(db: Db, origin: string, now: Date): Promise<boolean> {
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function isBlocked(db: Tx, origin: string, now: Date): Promise<boolean> {
   const recent = await db
     .select({ at: loginAttempts.at })
     .from(loginAttempts)
@@ -46,17 +48,25 @@ export async function attemptLogin(
   const key = sessionKey(env);
   if (!db || !key || !env.APP_SECRET || !env.ADMIN_PASSWORD) return { ok: false, reason: "unconfigured" };
 
+  const expected = env.ADMIN_PASSWORD;
   const origin = originHash(env.APP_SECRET, ip);
-  // While blocked, nothing is checked or recorded: hammering cannot extend the
-  // block, and a lucky guess does not get through.
-  if (await isBlocked(db, origin, now)) return { ok: false, reason: "blocked" };
 
-  if (!checkPassword(password, env.ADMIN_PASSWORD)) {
-    await db.insert(loginAttempts).values({ originHash: origin, at: now });
-    await db.delete(loginAttempts).where(lt(loginAttempts.at, new Date(now.getTime() - KEEP_FAILURES_MS)));
-    return { ok: false, reason: "invalid" };
-  }
+  return db.transaction(async (tx): Promise<LoginResult> => {
+    // One attempt at a time per origin: attempts sent together would otherwise
+    // all count the failures before any of them is recorded, and all get a try.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`login:${origin}`}, 0))`);
 
-  await db.delete(loginAttempts).where(eq(loginAttempts.originHash, origin));
-  return { ok: true, token: createSessionToken(key, now) };
+    // While blocked, nothing is checked or recorded: hammering cannot extend the
+    // block, and a lucky guess does not get through.
+    if (await isBlocked(tx, origin, now)) return { ok: false, reason: "blocked" };
+
+    if (!checkPassword(password, expected)) {
+      await tx.insert(loginAttempts).values({ originHash: origin, at: now });
+      await tx.delete(loginAttempts).where(lt(loginAttempts.at, new Date(now.getTime() - KEEP_FAILURES_MS)));
+      return { ok: false, reason: "invalid" };
+    }
+
+    await tx.delete(loginAttempts).where(eq(loginAttempts.originHash, origin));
+    return { ok: true, token: createSessionToken(key, now) };
+  });
 }
