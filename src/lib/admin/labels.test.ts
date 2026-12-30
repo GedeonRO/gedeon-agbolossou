@@ -4,7 +4,9 @@ import {
   countryName,
   deviceLabel,
   eventLabel,
+  formatClock,
   formatCount,
+  formatDay,
   formatDuration,
   formatWhen,
   languageName,
@@ -84,4 +86,9 @@ test("languageName", () => {
   expect(languageName("fr")).toBe("Français");
   expect(languageName("en")).toBe("Anglais");
   expect(languageName("not a language")).toBe("not a language");
+});
+
+test("formatDay and formatClock are absolute, in UTC", () => {
+  expect(formatDay(new Date("2026-12-30T09:10:05Z"))).toBe("30 déc. 2026");
+  expect(formatClock(new Date("2026-12-30T09:10:05Z"))).toBe("09:10:05");
 });

@@ -110,6 +110,24 @@ const dayWithYearFormat = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 });
 
+const clockFormat = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "UTC",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+// In UTC: "30 déc. 2026".
+export function formatDay(date: Date): string {
+  return dayWithYearFormat.format(date);
+}
+
+// In UTC: "09:10:05".
+export function formatClock(date: Date): string {
+  return clockFormat.format(date);
+}
+
 // In UTC: "14:02" for the same day as `now`, otherwise "29 déc. 09:05".
 export function formatWhen(date: Date, now: Date): string {
   const time = timeFormat.format(date);

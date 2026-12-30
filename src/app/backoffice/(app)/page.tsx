@@ -13,6 +13,9 @@ import { parsePeriod, periodRange } from "@/lib/admin/period";
 import { type Count, detailKey, getOverview } from "@/lib/admin/stats";
 import { listVisits } from "@/lib/admin/visits";
 
+// Waits for the session check on the server; see the note in backoffice/layout.tsx.
+export const instant = false;
+
 const RECENT_VISITS = 20;
 
 const toItems = (counts: Count[]) => counts.map((item) => ({ label: item.label, value: item.count }));
