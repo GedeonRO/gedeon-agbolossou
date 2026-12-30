@@ -1,6 +1,6 @@
 # Admin, étape 1 : suivi des visites — design
 
-Date : 2026-12-30 · Statut : en attente d'approbation
+Date : 2026-12-30 · Statut : approuvé par Gédéon le 2026-12-30
 
 > Ce dépôt est public. Ce document ne contient ni l'adresse de l'admin, ni
 > mot de passe, ni secret, et aucun fichier du dépôt ne doit en contenir.
@@ -101,9 +101,10 @@ et ne peut mesurer ni le temps passé ni les clics.
   est coupée en deux, c'est accepté.
 - **Arrivée** : le premier chargement de page d'une visite. Provenance et lien
   personnalisé sont fixés à ce moment et ne changent plus, avec trois règles :
-  - un chargement de page dont le code `ref` diffère de celui de la visite en
-    cours (y compris quand elle n'en a pas) ouvre une nouvelle visite, pour
-    qu'un lien ouvert ne passe jamais inaperçu ;
+  - un chargement de page qui porte un code `ref`, différent de celui de la
+    visite en cours (y compris quand elle n'en a pas), ouvre une nouvelle
+    visite, pour qu'un lien ouvert ne passe jamais inaperçu ; un chargement
+    sans code `ref` (rechargement, nouvel onglet) rejoint la visite en cours ;
   - les autres changements en cours de visite (nouveau site d'origine,
     nouveaux `utm_*`) sont ignorés ;
   - une visite rouverte sans chargement de page (onglet resté inactif plus de
