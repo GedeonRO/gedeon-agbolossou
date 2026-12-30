@@ -52,6 +52,8 @@ Pour chaque visite : les pages vues et le temps passé sur chacune, les sections
 
 Trois pages : la vue d'ensemble (visiteurs, visites, pages vues, temps moyen, CV téléchargés, provenance, projets vus, pays, appareils…), la liste des visites avec le parcours de chacune, et les liens personnalisés.
 
+Les heures et les jours affichés sont en temps universel (UTC), pas à l'heure de Paris : « aujourd'hui » commence à minuit UTC, et un visiteur est recompté comme nouveau à cette heure-là.
+
 Son adresse n'est pas `/admin` : c'est la valeur de la variable `ADMIN_PATH`. **Cette adresse ne s'écrit nulle part dans ce dépôt**, qui est public : ni dans le code, ni dans un test, ni dans la documentation, ni dans un message de commit. Toute autre adresse répond 404, y compris le dossier interne `backoffice`. Cinq mots de passe faux en 15 minutes bloquent la connexion pendant 15 minutes.
 
 ### Liens personnalisés
@@ -78,7 +80,15 @@ pnpm db:migrate    # crée ou met à jour les tables ; lit DATABASE_URL dans .en
 pnpm db:generate   # à lancer après une modification de src/db/schema.ts
 ```
 
+`pnpm db:migrate` agit sur la base que désigne `DATABASE_URL` dans `.env.local`, donc en temps normal sur la branche `dev`. Pour mettre à jour la base de production, lance la même commande avec son adresse (lue dans Vercel), **avant** de déployer le code qui en a besoin :
+
+```bash
+DATABASE_URL="<adresse de la base de production>" pnpm db:migrate
+```
+
 Les tests n'ont besoin d'aucune base : ils utilisent un Postgres en mémoire.
+
+La connexion à la base passe par le WebSocket intégré à Node : il faut Node 22 ou plus récent, en local comme sur Vercel (Settings → Build and Deployment → Node.js Version).
 
 ## Structure
 
