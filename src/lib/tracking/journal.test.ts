@@ -113,3 +113,12 @@ test("a failing database never surfaces", async () => {
   expect(log).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(log.mock.calls)).not.toContain("203.0.113.7");
 });
+
+// The fingerprint is only as anonymous as its key is hard to guess: with a
+// short secret, the stored value could be worked back to an IP address.
+test("nothing is recorded with a secret too short to protect the fingerprint", async () => {
+  const db = await createTestDb();
+  expect(await prepareJournal(request(), { db, now, env: { ...env, APP_SECRET: "trop-court" } })).toBeNull();
+  expect(await prepareJournal(request(), { db, now, env: { ...env, APP_SECRET: "x".repeat(31) } })).toBeNull();
+  expect(await prepareJournal(request(), { db, now, env: { ...env, APP_SECRET: "x".repeat(32) } })).not.toBeNull();
+});

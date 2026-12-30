@@ -6,7 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "ga_admin";
 export const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60;
 
-const MIN_SECRET_LENGTH = 32;
+export const MIN_SECRET_LENGTH = 32;
 
 export type AdminEnv = { APP_SECRET?: string; ADMIN_PASSWORD?: string };
 

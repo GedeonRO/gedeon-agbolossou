@@ -1,5 +1,5 @@
 import type { Db } from "@/db/client";
-import { SESSION_COOKIE, sessionKey, verifySessionToken } from "@/lib/admin/session";
+import { MIN_SECRET_LENGTH, SESSION_COOKIE, sessionKey, verifySessionToken } from "@/lib/admin/session";
 import { LIMITS, parseMessage } from "./protocol";
 import { recordMessage, type RecordInput } from "./record";
 import { isSameOrigin, readGeo, readHost, readIp } from "./request";
@@ -36,7 +36,8 @@ export async function prepareJournal(
 ): Promise<(() => Promise<void>) | null> {
   const { db, now, env } = deps;
   const { headers } = request;
-  if (!trackingEnabled(env) || !db || !env.APP_SECRET) return null;
+  // The secret keys the visitor fingerprint: too short, it would not hide the IP address.
+  if (!trackingEnabled(env) || !db || !env.APP_SECRET || env.APP_SECRET.length < MIN_SECRET_LENGTH) return null;
   if (!isSameOrigin(headers)) return null;
 
   const userAgent = headers.get("user-agent");
