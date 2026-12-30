@@ -14,7 +14,7 @@ export async function Footer({ t }: { t: Dictionary["footer"] }) {
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm text-dim sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
-          © {year} {site.name}. {t.rights}
+          © {year} {site.name}. {t.rights} {t.audience}
         </p>
         <p className="font-mono text-xs">
           {t.built} <span className="text-muted">{site.name}</span> · Next.js · Tailwind · Motion

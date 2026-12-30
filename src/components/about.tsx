@@ -34,6 +34,9 @@ export function About({ lang, t }: { lang: Locale; t: Dictionary["about"] }) {
               <a
                 href={site.cv[lang]}
                 download
+                data-track="cv_download"
+                data-track-lang={lang}
+                data-track-place="about"
                 className="group inline-flex items-center gap-2 rounded-full bg-acid px-5 py-3 font-medium text-ink transition-transform hover:scale-[1.03] active:scale-[0.98]"
               >
                 <Download className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" />
@@ -43,6 +46,9 @@ export function About({ lang, t }: { lang: Locale; t: Dictionary["about"] }) {
                 href={site.cv[other]}
                 download
                 hrefLang={other}
+                data-track="cv_download"
+                data-track-lang={other}
+                data-track-place="about"
                 className="text-sm text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
               >
                 {t.cvOther}

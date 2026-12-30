@@ -90,7 +90,13 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
             <p className="mt-8 font-mono text-xs tracking-[0.12em] text-muted uppercase">{project.kind[lang]}</p>
             <h3 className="mt-3 font-display text-[clamp(2.5rem,5vw,4rem)] leading-none font-semibold tracking-[-0.04em]">
               {/* Stretched link: the whole card is clickable, the name is the accessible label. */}
-              <Link href={href} className="after:absolute after:inset-0 after:z-30 after:rounded-[2rem] focus-visible:outline-none">
+              <Link
+                href={href}
+                data-track="project_open"
+                data-track-slug={project.slug}
+                data-track-from="card"
+                className="after:absolute after:inset-0 after:z-30 after:rounded-[2rem] focus-visible:outline-none"
+              >
                 {project.name}
               </Link>
             </h3>
@@ -112,6 +118,9 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
                       href={link.href}
                       target="_blank"
                       rel="noreferrer"
+                      data-track="project_link"
+                      data-track-slug={project.slug}
+                      data-track-label={link.label}
                       className="group/link inline-flex items-center gap-1 text-sm text-muted underline-offset-4 transition-colors hover:text-acid hover:underline"
                     >
                       {link.label}

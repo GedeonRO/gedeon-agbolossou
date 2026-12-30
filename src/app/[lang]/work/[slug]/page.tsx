@@ -98,6 +98,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
+                    data-track="project_link"
+                    data-track-slug={project.slug}
+                    data-track-label={link.label}
                     className="group inline-flex items-center gap-1.5 rounded-full bg-white/5 px-4 py-2 text-sm transition-colors hover:bg-acid hover:text-ink"
                   >
                     {link.label}
@@ -250,6 +253,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/[lang]/work/
         <Reveal>
           <Link
             href={`/${lang}/work/${next.slug}`}
+            data-track="project_open"
+            data-track-slug={next.slug}
+            data-track-from="next"
             className="group relative isolate block overflow-hidden rounded-[2rem] border border-line p-8 transition-colors hover:border-line-strong sm:p-12"
           >
             <div

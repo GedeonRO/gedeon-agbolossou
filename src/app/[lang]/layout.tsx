@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/footer";
 import { MotionProvider } from "@/components/motion";
 import { Nav } from "@/components/nav";
+import { Tracker } from "@/components/tracker";
 import { dictionary } from "@/content/dictionary";
 import { site } from "@/content/site";
 import { hasLocale, locales } from "@/lib/i18n";
@@ -74,6 +75,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
           <Nav lang={lang} t={t.nav} />
           {children}
           <Footer t={t.footer} />
+          <Tracker />
           <div className="grain" aria-hidden="true" />
         </MotionProvider>
       </body>
