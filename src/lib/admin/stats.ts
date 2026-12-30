@@ -1,4 +1,5 @@
-import { and, count, countDistinct, eq, gte, isNotNull, lte, ne, sql, sum } from "drizzle-orm";
+import { and, count, countDistinct, eq, gte, isNotNull, lte, ne, type SQL, sql, sum } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "@/db/client";
 import { events, pageviews, visits } from "@/db/schema";
 import { EVENT_NAMES, type EventName, SECTIONS } from "@/lib/tracking/protocol";
@@ -73,7 +74,8 @@ export async function getOverview(db: Db, range: PeriodRange): Promise<Overview>
     sql` `,
   )} end`;
 
-  const countVisitsBy = (label: typeof visits.source | typeof visits.os | typeof language) =>
+  const text = (column: AnyPgColumn) => sql<string | null>`${column}`;
+  const countVisitsBy = (label: SQL<string | null>) =>
     db.select({ label, count: count() }).from(visits).where(inPeriod).groupBy(label);
 
   const [
@@ -107,7 +109,7 @@ export async function getOverview(db: Db, range: PeriodRange): Promise<Overview>
       .innerJoin(visits, eq(events.visitId, visits.id))
       .where(and(inPeriod, eq(events.name, "cv_download"))),
     db.select({ bucket, visits: count() }).from(visits).where(inPeriod).groupBy(bucket),
-    countVisitsBy(visits.source),
+    countVisitsBy(text(visits.source)),
     db
       .select({ slug: pageviews.projectSlug, visits: countDistinct(pageviews.visitId) })
       .from(pageviews)
@@ -132,9 +134,9 @@ export async function getOverview(db: Db, range: PeriodRange): Promise<Overview>
       .from(visits)
       .where(inPeriod)
       .groupBy(visits.country, visits.city),
-    countVisitsBy(visits.device),
-    countVisitsBy(visits.os),
-    countVisitsBy(visits.browser),
+    countVisitsBy(text(visits.device)),
+    countVisitsBy(text(visits.os)),
+    countVisitsBy(text(visits.browser)),
     countVisitsBy(language),
   ]);
 
