@@ -71,6 +71,25 @@ export function countryName(code: string | null): string {
   }
 }
 
+const languageNames = new Intl.DisplayNames(["fr"], { type: "language" });
+
+// "fr" -> "Français". Anything that is not a language code is shown as it came.
+export function languageName(code: string): string {
+  try {
+    const name = languageNames.of(code);
+    return name ? name[0].toUpperCase() + name.slice(1) : code;
+  } catch {
+    return code;
+  }
+}
+
+const countFormat = new Intl.NumberFormat("fr-FR");
+
+// "1 284"
+export function formatCount(value: number): string {
+  return countFormat.format(value);
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 // "45 s", "3 min", "2 min 10", "1 h 05".

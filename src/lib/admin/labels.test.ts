@@ -4,8 +4,10 @@ import {
   countryName,
   deviceLabel,
   eventLabel,
+  formatCount,
   formatDuration,
   formatWhen,
+  languageName,
   pageLabel,
   sectionLabel,
 } from "./labels";
@@ -71,4 +73,15 @@ test("formatWhen", () => {
   const now = new Date("2026-12-30T15:20:00Z");
   expect(formatWhen(new Date("2026-12-30T14:02:00Z"), now)).toBe("14:02");
   expect(formatWhen(new Date("2026-12-29T09:05:00Z"), now)).toBe("29 déc. 09:05");
+});
+
+test("formatCount groups thousands the French way", () => {
+  expect(formatCount(9)).toBe("9");
+  expect(formatCount(1284)).toBe("1\u202f284");
+});
+
+test("languageName", () => {
+  expect(languageName("fr")).toBe("Français");
+  expect(languageName("en")).toBe("Anglais");
+  expect(languageName("not a language")).toBe("not a language");
 });
