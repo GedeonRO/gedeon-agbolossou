@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { adminHref } from "./config";
 import { type AdminEnv, SESSION_COOKIE, sessionKey, verifySessionToken } from "./session";
 
@@ -11,6 +12,9 @@ export function adminEnv(): AdminEnv {
 
 export async function isAdmin(): Promise<boolean> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  // A session expires, so it is checked against the clock of a real request,
+  // never while prerendering.
+  await connection();
   return verifySessionToken(token, sessionKey(adminEnv()), new Date());
 }
 
