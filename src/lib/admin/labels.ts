@@ -1,0 +1,100 @@
+// French labels and formats for what the admin shows.
+
+import { getProject } from "@/content/projects";
+import type { PageKind } from "@/lib/tracking/page";
+import type { EventName } from "@/lib/tracking/protocol";
+import type { Device } from "@/lib/tracking/user-agent";
+
+const SECTION_LABELS: Record<string, string> = {
+  work: "Projets",
+  about: "À propos",
+  expertise: "Expertise",
+  stack: "Stack",
+  contact: "Contact",
+};
+
+const NETWORK_LABELS: Record<string, string> = { linkedin: "LinkedIn", github: "GitHub", x: "X" };
+
+const projectName = (slug: string | null | undefined) => (slug ? (getProject(slug)?.name ?? slug) : null);
+
+export function pageLabel(kind: PageKind, projectSlug: string | null): string {
+  if (kind === "home") return "Accueil";
+  if (kind === "project") return projectName(projectSlug) ?? "Projet";
+  return "Autre page";
+}
+
+export function sectionLabel(section: string): string {
+  return SECTION_LABELS[section] ?? section;
+}
+
+export function eventLabel(name: EventName, props: Record<string, string>): string {
+  const withDetail = (label: string, detail: string | null | undefined) => (detail ? `${label} ${detail}` : label);
+  switch (name) {
+    case "cv_download":
+      return withDetail("CV", props.lang?.toUpperCase());
+    case "email_copy":
+      return "E-mail copié";
+    case "email_open":
+      return "E-mail ouvert";
+    case "social_click":
+      return props.network ? (NETWORK_LABELS[props.network] ?? props.network) : "Réseau social";
+    case "project_open":
+      return withDetail("Projet", projectName(props.slug));
+    case "project_link": {
+      const label = withDetail("Lien", projectName(props.slug));
+      return props.label ? `${label} : ${props.label}` : label;
+    }
+    case "lang_switch":
+      return withDetail("Langue", props.to?.toUpperCase());
+    case "section_view":
+      return withDetail("Section", props.section ? sectionLabel(props.section) : null);
+  }
+}
+
+export function deviceLabel(device: Device, os: string | null): string {
+  if (os === "iOS") return device === "tablet" ? "iPad" : "iPhone";
+  if (os === "macOS") return "Mac";
+  if (os === "Android" && device === "tablet") return "Tablette Android";
+  if (os) return os;
+  return { desktop: "Ordinateur", mobile: "Mobile", tablet: "Tablette" }[device];
+}
+
+const regionNames = new Intl.DisplayNames(["fr"], { type: "region" });
+
+export function countryName(code: string | null): string {
+  if (!code) return "Inconnu";
+  try {
+    return regionNames.of(code) ?? code;
+  } catch {
+    // Not a country code: show it as it came.
+    return code;
+  }
+}
+
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+
+// "45 s", "3 min", "2 min 10", "1 h 05".
+export function formatDuration(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return seconds % 60 ? `${minutes} min ${twoDigits(seconds % 60)}` : `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${twoDigits(minutes % 60)}`;
+}
+
+const timeFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dayFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "short" });
+const dayWithYearFormat = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+// In UTC: "14:02" for the same day as `now`, otherwise "29 déc. 09:05".
+export function formatWhen(date: Date, now: Date): string {
+  const time = timeFormat.format(date);
+  if (date.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return time;
+  const day = date.getUTCFullYear() === now.getUTCFullYear() ? dayFormat : dayWithYearFormat;
+  return `${day.format(date)} ${time}`;
+}

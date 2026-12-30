@@ -1,0 +1,74 @@
+import { expect, test } from "vitest";
+import type { EventName } from "@/lib/tracking/protocol";
+import {
+  countryName,
+  deviceLabel,
+  eventLabel,
+  formatDuration,
+  formatWhen,
+  pageLabel,
+  sectionLabel,
+} from "./labels";
+
+test("pages", () => {
+  expect(pageLabel("home", null)).toBe("Accueil");
+  expect(pageLabel("project", "boble")).toBe("Boble");
+  expect(pageLabel("project", "disparu")).toBe("disparu");
+  expect(pageLabel("other", null)).toBe("Autre page");
+});
+
+test.each([
+  ["cv_download", { lang: "fr" }, "CV FR"],
+  ["email_copy", {}, "E-mail copié"],
+  ["email_open", {}, "E-mail ouvert"],
+  ["social_click", { network: "linkedin" }, "LinkedIn"],
+  ["social_click", { network: "github" }, "GitHub"],
+  ["social_click", { network: "x" }, "X"],
+  ["project_open", { slug: "kory" }, "Projet Kory"],
+  ["project_link", { slug: "boble", label: "Site" }, "Lien Boble : Site"],
+  ["project_link", { slug: "boble" }, "Lien Boble"],
+  ["lang_switch", { to: "en" }, "Langue EN"],
+  ["section_view", { section: "about" }, "Section À propos"],
+])("%s %o → %s", (name, props, label) => expect(eventLabel(name as EventName, props)).toBe(label));
+
+test("an event without its detail still gets a label", () => {
+  expect(eventLabel("cv_download", {})).toBe("CV");
+  expect(eventLabel("social_click", {})).toBe("Réseau social");
+  expect(eventLabel("project_open", {})).toBe("Projet");
+  expect(eventLabel("lang_switch", {})).toBe("Langue");
+});
+
+test("sections, devices, countries", () => {
+  expect(["work", "about", "expertise", "stack", "contact"].map(sectionLabel)).toEqual([
+    "Projets",
+    "À propos",
+    "Expertise",
+    "Stack",
+    "Contact",
+  ]);
+  expect(deviceLabel("mobile", "iOS")).toBe("iPhone");
+  expect(deviceLabel("tablet", "iOS")).toBe("iPad");
+  expect(deviceLabel("desktop", "macOS")).toBe("Mac");
+  expect(deviceLabel("mobile", "Android")).toBe("Android");
+  expect(deviceLabel("desktop", "Windows")).toBe("Windows");
+  expect(deviceLabel("desktop", null)).toBe("Ordinateur");
+  expect(deviceLabel("mobile", null)).toBe("Mobile");
+  expect(deviceLabel("tablet", null)).toBe("Tablette");
+  expect(countryName("TG")).toBe("Togo");
+  expect(countryName(null)).toBe("Inconnu");
+  expect(countryName("not a code")).toBe("not a code");
+});
+
+test.each([
+  [0, "0 s"],
+  [45_400, "45 s"],
+  [180_000, "3 min"],
+  [130_000, "2 min 10"],
+  [3_900_000, "1 h 05"],
+])("formatDuration(%i) → %s", (ms, text) => expect(formatDuration(ms)).toBe(text));
+
+test("formatWhen", () => {
+  const now = new Date("2026-12-30T15:20:00Z");
+  expect(formatWhen(new Date("2026-12-30T14:02:00Z"), now)).toBe("14:02");
+  expect(formatWhen(new Date("2026-12-29T09:05:00Z"), now)).toBe("29 déc. 09:05");
+});
