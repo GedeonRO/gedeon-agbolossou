@@ -99,6 +99,16 @@ et ne peut mesurer ni le temps passé ni les clics.
 - **Visite** : l'activité d'un même visiteur sans pause de plus de 30 minutes.
   Le regroupement se fait sur le serveur. Une visite à cheval sur minuit UTC
   est coupée en deux, c'est accepté.
+- **Arrivée** : le premier chargement de page d'une visite. Provenance et lien
+  personnalisé sont fixés à ce moment et ne changent plus, avec trois règles :
+  - un chargement de page dont le code `ref` diffère de celui de la visite en
+    cours (y compris quand elle n'en a pas) ouvre une nouvelle visite, pour
+    qu'un lien ouvert ne passe jamais inaperçu ;
+  - les autres changements en cours de visite (nouveau site d'origine,
+    nouveaux `utm_*`) sont ignorés ;
+  - une visite rouverte sans chargement de page (onglet resté inactif plus de
+    30 minutes) reprend la provenance et le lien de la visite qu'elle
+    prolonge.
 - **Page vue** : chaque affichage d'une page, au chargement comme lors d'une
   navigation interne. Type : accueil, projet (avec son `slug`) ou autre.
 - **Temps passé** : le temps où l'onglet est visible, par page vue. La durée
@@ -291,13 +301,16 @@ années.
 7. Blocs ajoutés au croquis validé : graphique par jour, appareils, villes,
    pages vues, durée moyenne.
 8. Admin en français seulement.
-9. Une ligne discrète dans le pied de page public, en FR et EN : « Mesure
-   d'audience anonyme, sans cookies. » Même sans bandeau, informer les
-   visiteurs reste la bonne pratique.
+9. Une ligne discrète dans le pied de page public : « Mesure d'audience sans
+   cookies. » en FR, « Audience measurement, no cookies. » en EN. Même sans
+   bandeau, informer les visiteurs reste la bonne pratique. Le mot « anonyme »
+   est volontairement absent : une visite par lien personnalisé ne l'est pas.
 10. Outils : Drizzle (schéma et migrations) avec le pilote serverless de
     Neon ; SQL direct pour les agrégats du tableau de bord. Aucune
     bibliothèque de graphiques : SVG et CSS.
 11. Aucune suppression automatique des données.
+12. Les règles d'arrivée de la section 5.1 : ouvrir un lien personnalisé
+    démarre toujours une nouvelle visite.
 
 ## 8. Laissé au constructeur
 
