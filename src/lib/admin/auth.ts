@@ -1,8 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { adminHref } from "./config";
 import { type AdminEnv, SESSION_COOKIE, sessionKey, verifySessionToken } from "./session";
 
 export function adminEnv(): AdminEnv {
@@ -20,6 +19,10 @@ export async function isAdmin(): Promise<boolean> {
 
 // Every admin page and action calls this itself before reading or writing
 // anything: a layout does not protect the pages under it.
+//
+// Without a session the answer is a missing page, never a redirect to the
+// sign-in page: its address is the secret, and this code cannot tell whether
+// the request came through it. The proxy, which can, does that redirect.
 export async function requireAdmin(): Promise<void> {
-  if (!(await isAdmin())) redirect(adminHref("/connexion"));
+  if (!(await isAdmin())) notFound();
 }

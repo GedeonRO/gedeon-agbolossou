@@ -48,6 +48,7 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
 }
 
 export async function logout(): Promise<void> {
+  await requireAdmin();
   (await cookies()).delete(SESSION_COOKIE);
   redirect(adminHref("/connexion"));
 }

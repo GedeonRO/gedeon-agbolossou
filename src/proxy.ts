@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { projects } from "@/content/projects";
 import { ADMIN_SEGMENT, adminPath } from "@/lib/admin/config";
+import { SESSION_COOKIE, sessionKey, verifySessionToken } from "@/lib/admin/session";
 import {
   defaultLocale,
   hasLocale,
@@ -26,20 +27,41 @@ function preferredLocale(request: NextRequest): Locale {
   return match ? (match.lang as Locale) : defaultLocale;
 }
 
+// The admin's sign-in page, under the secret path.
+const SIGN_IN = "connexion";
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const [, first = "", ...rest] = pathname.split("/");
 
-  // The admin's own folder is never served directly: it answers like any missing page.
-  if (first === ADMIN_SEGMENT) {
+  // The admin's own folder is never served directly: it answers like any
+  // missing page, in every form Next gives a route ("backoffice.rsc" is its
+  // data, "backoffice.segments/…" its prefetched parts).
+  if (first === ADMIN_SEGMENT || first.startsWith(`${ADMIN_SEGMENT}.`)) {
     request.nextUrl.pathname = `/${defaultLocale}/not-found`;
     return NextResponse.rewrite(request.nextUrl);
   }
 
   // The admin lives behind a secret first segment that only the environment knows.
   if (first !== "" && first === adminPath()) {
-    request.nextUrl.pathname = ["", ADMIN_SEGMENT, ...rest].join("/");
-    const response = NextResponse.rewrite(request.nextUrl);
+    // Only here is it known that the visitor already has the address, so only
+    // here are they sent to the sign-in page. The pages themselves answer a
+    // request without a session as missing.
+    const { APP_SECRET, ADMIN_PASSWORD } = process.env;
+    const token = request.cookies.get(SESSION_COOKIE)?.value;
+    const signedIn = verifySessionToken(token, sessionKey({ APP_SECRET, ADMIN_PASSWORD }), new Date());
+    const onSignIn = rest.length === 1 && rest[0] === SIGN_IN;
+
+    let response: NextResponse;
+    if (signedIn || onSignIn) {
+      request.nextUrl.pathname = ["", ADMIN_SEGMENT, ...rest].join("/");
+      response = NextResponse.rewrite(request.nextUrl);
+    } else {
+      const signIn = request.nextUrl.clone();
+      signIn.pathname = `/${first}/${SIGN_IN}`;
+      signIn.search = "";
+      response = NextResponse.redirect(signIn);
+    }
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
     return response;
@@ -66,5 +88,7 @@ export const config = {
   // Paths without a locale (to redirect them) and case studies (to 404 unknown
   // slugs). Next internals, files with an extension and the localized pages
   // themselves skip the proxy and are served straight from the cache.
-  matcher: ["/((?!_next|api|fr(?:/|$)|en(?:/|$)|.*\\..*).*)", "/:lang(fr|en)/work/:slug*"],
+  // The admin's internal folder is listed on its own so that no form of it
+  // skips the proxy, not even a path with a dot.
+  matcher: ["/((?!_next|api|fr(?:/|$)|en(?:/|$)|.*\\..*).*)", "/:lang(fr|en)/work/:slug*", "/(backoffice.*)"],
 };
