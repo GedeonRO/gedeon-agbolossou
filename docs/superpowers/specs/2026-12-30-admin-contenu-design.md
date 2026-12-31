@@ -417,5 +417,6 @@ quand le stockage est relié au projet.
 - Base coupée : l'accueil et les pages de projets répondent 200.
 - Une visite sur un projet créé dans l'admin apparaît sous son nom dans le
   suivi.
-- `pnpm test`, `pnpm typecheck`, `pnpm lint` et `pnpm build` passent ; les
-  scores Lighthouse de l'accueil ne baissent pas.
+- `pnpm test`, `pnpm typecheck`, `pnpm lint` et `pnpm build` passent ;
+  l'accueil et les pages de projets restent générés à l'avance (visible dans la
+  sortie du build), comme aujourd'hui.
