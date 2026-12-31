@@ -1,4 +1,5 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { ProjectContent } from "@/lib/content/project";
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -96,6 +97,30 @@ export const loginAttempts = pgTable(
   },
   (table) => [index("login_attempts_origin_idx").on(table.originHash, table.at)],
 );
+
+// A project of the portfolio, edited in the admin. The form changes `draft`;
+// the public site shows `published`, which stays empty until the first
+// publication. A hidden project keeps both but is off the site.
+export const projects = pgTable("projects", {
+  // The project's address on the site: /work/<slug>.
+  slug: text("slug").primaryKey(),
+  // Order on the home page, drafts included.
+  position: integer("position").notNull(),
+  draft: jsonb("draft").$type<ProjectContent>().notNull(),
+  published: jsonb("published").$type<ProjectContent>(),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: moment("created_at").notNull().defaultNow(),
+  updatedAt: moment("updated_at").notNull().defaultNow(),
+  publishedAt: moment("published_at"),
+});
+
+// The texts of one part of the home page, in French and English, once they
+// have been edited in the admin. Without a row the texts written in the code apply.
+export const siteSections = pgTable("site_sections", {
+  section: text("section").primaryKey(),
+  content: jsonb("content").$type<unknown>().notNull(),
+  updatedAt: moment("updated_at").notNull().defaultNow(),
+});
 
 export type Visit = typeof visits.$inferSelect;
 export type NewVisit = typeof visits.$inferInsert;

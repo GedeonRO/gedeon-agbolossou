@@ -17,8 +17,9 @@ import type { FieldError } from "./shape";
 const contentOf = (slug: string): ProjectContent => {
   const found = projects.find((project) => project.slug === slug);
   if (!found) throw new Error(`no project ${slug}`);
-  const { slug: _slug, ...content } = found;
-  return structuredClone(content);
+  const content: Partial<typeof found> = structuredClone(found);
+  delete content.slug;
+  return content as ProjectContent;
 };
 
 const formOf = (slug: string): ProjectForm => toForm(contentOf(slug));
