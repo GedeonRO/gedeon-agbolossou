@@ -22,6 +22,8 @@ type Props = {
   errors: FieldError[];
   // Where files are sent; null while no storage is configured.
   uploadUrl: string | null;
+  // Put before every id, when the page may hold more than one editor.
+  idPrefix?: string;
 };
 
 const NO_ALT = { fr: "", en: "" };
@@ -36,7 +38,11 @@ const LEGEND = "text-sm font-medium";
 const SMALL_LABEL = "mb-1 block text-sm text-muted";
 
 // "media.phones.0.alt" -> "media-phones-0-alt"
-const idOf = (path: string, lang?: Locale) => path.split(".").join("-") + (lang ? `-${lang}` : "");
+type IdOf = (path: string, lang?: Locale) => string;
+const idsWith =
+  (prefix: string): IdOf =>
+  (path, lang) =>
+    prefix + path.split(".").join("-") + (lang ? `-${lang}` : "");
 const showable = (src: string) => src.startsWith("/") || src.startsWith("https://");
 
 // Loads the file in the browser to learn its size. Null when it cannot be read.
@@ -116,9 +122,11 @@ function MediaFields({
   media,
   kind,
   errorAt,
+  idOf,
   onPatch,
 }: {
   path: string;
+  idOf: IdOf;
   media: Sized;
   kind: "image" | "video";
   errorAt: Errors;
@@ -229,7 +237,8 @@ function Choice({
 
 // The images and videos of a project: what the card and the top of the page
 // show, the frame around it, and the screens and previews further down.
-export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
+export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" }: Props) {
+  const idOf = idsWith(idPrefix);
   const errorAt: Errors = (path, lang = null) => errors.find((each) => each.path === path && each.lang === lang);
 
   // A file's size arrives after it has loaded, when the form may have changed:
@@ -280,6 +289,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
                   media={shot}
                   kind="image"
                   errorAt={errorAt}
+                  idOf={idOf}
                   onPatch={patchListed(key, index)}
                 />
               </div>
@@ -321,6 +331,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
               media={media}
               kind={key === "video" ? "video" : "image"}
               errorAt={errorAt}
+              idOf={idOf}
               onPatch={patchOne(key)}
             />
             <button type="button" onClick={() => onChange(without(key))} className={`mt-4 ${QUIET_BUTTON}`}>
@@ -342,7 +353,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
   };
 
   return (
-    <div id="media" className="space-y-8">
+    <div id={idOf("media")} className="space-y-8">
       {uploadUrl ? null : (
         <p className="max-w-prose text-sm text-muted">
           Stockage des fichiers non configuré : indique l&apos;adresse d&apos;un fichier du site.
@@ -353,10 +364,10 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
       <fieldset>
         <legend className={LEGEND}>Affichage principal</legend>
         <div className="mt-3 space-y-2">
-          <Choice name="media-display" value="screen" current={value.display} onChoose={() => onChange({ ...value, display: "screen" })}>
+          <Choice name={`${idPrefix}media-display`} value="screen" current={value.display} onChoose={() => onChange({ ...value, display: "screen" })}>
             Écran : la vidéo ou l&apos;image de couverture, dans un cadre
           </Choice>
-          <Choice name="media-display" value="phones" current={value.display} onChoose={() => onChange({ ...value, display: "phones" })}>
+          <Choice name={`${idPrefix}media-display`} value="phones" current={value.display} onChoose={() => onChange({ ...value, display: "phones" })}>
             Téléphones : au moins trois écrans
           </Choice>
         </div>
@@ -366,7 +377,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
         <legend className={LEGEND}>Cadre</legend>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           <Choice
-            name="media-frame"
+            name={`${idPrefix}media-frame`}
             value="browser"
             current={value.frame.kind}
             onChoose={() => onChange({ ...value, frame: { ...value.frame, kind: "browser" } })}
@@ -374,7 +385,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
             Navigateur
           </Choice>
           <Choice
-            name="media-frame"
+            name={`${idPrefix}media-frame`}
             value="window"
             current={value.frame.kind}
             onChoose={() => onChange({ ...value, frame: { ...value.frame, kind: "window" } })}
@@ -384,7 +395,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl }: Props) {
         </div>
         <div className="mt-3 max-w-sm">
           <Line
-            id="media-frame-label"
+            id={idOf("media.frame.label")}
             label="Libellé du cadre"
             value={value.frame.label}
             error={errorAt("media.frame.label")}

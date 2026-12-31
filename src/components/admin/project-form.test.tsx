@@ -19,15 +19,16 @@ const render = (state: ProjectStatus["state"], changed = false, initial = toForm
   renderToStaticMarkup(
     <ProjectForm slug={slug} initial={initial} status={{ state, changed }} base="/porte-test-123" uploadUrl={null} />,
   );
-const tag = (html: string, id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0] ?? "";
+// Each form puts its own prefix before its ids, so a field is found by the end of its id.
+const tag = (html: string, id: string) => html.match(new RegExp(`<input[^>]*id="[^"]*${id}"[^>]*>`))?.[0] ?? "";
 
 test("the form has the eight parts, with both languages side by side", () => {
   const html = render("online");
   for (const part of ["Identité", "Textes", "Ce que j&#x27;ai construit", "Points techniques", "Chiffres", "Stack", "Liens", "Médias"]) {
     expect(html).toContain(`>${part}</h2>`);
   }
-  expect(html).toContain('id="p-tagline-fr"');
-  expect(html).toContain('id="p-tagline-en"');
+  expect(html).toMatch(/id="[^"]*p-tagline-fr"/);
+  expect(html).toMatch(/id="[^"]*p-tagline-en"/);
   expect(tag(html, "p-name")).toContain(`value="${projects[0].name}"`);
   expect(html).toContain("En ligne");
 });
@@ -66,4 +67,21 @@ test("each state offers its own actions", () => {
     expect(html).toContain("Enregistrer le brouillon");
     expect(html).toContain("Publier");
   }
+});
+
+// The admin keeps the page that was just left in the document, hidden: the
+// forms of two projects can be there together.
+test("two forms in one document share no id", () => {
+  const html = renderToStaticMarkup(
+    <>
+      <ProjectForm slug={slug} initial={toForm(content)} status={{ state: "online", changed: false }} base="/porte-test-123" uploadUrl={null} />
+      <ProjectForm slug="autre" initial={toForm(content)} status={{ state: "online", changed: false }} base="/porte-test-123" uploadUrl={null} />
+    </>,
+  );
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+  expect(ids.length).toBeGreaterThan(40);
+  expect(new Set(ids).size).toBe(ids.length);
+  // Every label and every error note still points at an id that exists.
+  const targets = [...html.matchAll(/ (?:for|aria-describedby)="([^"]+)"/g)].map((match) => match[1]);
+  expect(targets.filter((target) => !ids.includes(target))).toEqual([]);
 });

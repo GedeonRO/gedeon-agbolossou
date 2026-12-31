@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   deleteDraftAction,
   discardDraftAction,
@@ -66,6 +66,10 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
   const [confirming, setConfirming] = useState<"discard" | "delete" | null>(null);
   const [pending, startTransition] = useTransition();
   const summary = useRef<HTMLDivElement>(null);
+  // The admin keeps the page that was just left in the document, hidden, so
+  // two projects' forms can be there together: each gets ids of its own.
+  const uid = useId();
+  const addressId = `${uid}project-address`;
 
   const edited = !sameContent(text, saved.text) || !sameContent(media, saved.media);
   const moved = address !== slug;
@@ -163,7 +167,7 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
           <ul className="mt-2 space-y-1 text-sm">
             {errors.map((each) => (
               <li key={`${each.path}:${each.lang}:${each.message}`}>
-                <a href={`#${errorTarget(each)}`} className="underline underline-offset-4 hover:text-rose">
+                <a href={`#${uid}${errorTarget(each)}`} className="underline underline-offset-4 hover:text-rose">
                   {errorLabel(each)}
                 </a>
                 <span className="text-muted"> : {each.message}</span>
@@ -180,11 +184,11 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
             <div className="mt-5 space-y-5">
               {index === 0 ? (
                 <div className="max-w-md">
-                  <label htmlFor="project-address" className="mb-1.5 block text-sm text-muted">
+                  <label htmlFor={addressId} className="mb-1.5 block text-sm text-muted">
                     Adresse de sa page
                   </label>
                   <input
-                    id="project-address"
+                    id={addressId}
                     value={address}
                     onChange={(event) => {
                       setAddress(event.target.value);
@@ -194,10 +198,10 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
                     maxLength={40}
                     autoCapitalize="none"
                     spellCheck={false}
-                    aria-describedby="project-address-note"
+                    aria-describedby={`${addressId}-note`}
                     className={`${FIELD} disabled:opacity-60`}
                   />
-                  <p id="project-address-note" className="mt-1 text-sm text-muted">
+                  <p id={`${addressId}-note`} className="mt-1 text-sm text-muted">
                     {status.state !== "draft"
                       ? "Fixe depuis la première publication : des liens et des visites la portent."
                       : moved
@@ -214,7 +218,7 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
                   editing();
                 }}
                 errors={textErrors}
-                idPrefix={PROJECT_FIELD_PREFIX}
+                idPrefix={`${uid}${PROJECT_FIELD_PREFIX}`}
                 only={part.fields}
               />
             </div>
@@ -232,6 +236,7 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
               }}
               errors={mediaErrors}
               uploadUrl={uploadUrl}
+              idPrefix={uid}
             />
           </div>
         </section>

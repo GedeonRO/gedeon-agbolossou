@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { ChevronDown } from "@/components/icons";
 import { resetSectionAction, saveSectionAction } from "@/lib/admin/content-actions";
 import type { SectionKey } from "@/lib/content/sections";
@@ -41,6 +41,9 @@ export function SectionForm({ sectionKey, title, shape, initial, defaults, edite
   const [notice, setNotice] = useState<Notice>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
+  // The admin keeps the page that was just left in the document, hidden, so
+  // this form can be there twice: each copy gets ids of its own.
+  const uid = useId();
 
   // The server sent the texts again (after a save, cleaned up): they become
   // the reference, and replace what is on screen unless it is being edited.
@@ -103,7 +106,7 @@ export function SectionForm({ sectionKey, title, shape, initial, defaults, edite
       </summary>
 
       <div className="pt-2 pb-8">
-        <ShapeEditor shape={shape} value={value} onChange={change} errors={errors} idPrefix={sectionKey} />
+        <ShapeEditor shape={shape} value={value} onChange={change} errors={errors} idPrefix={`${uid}${sectionKey}`} />
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button

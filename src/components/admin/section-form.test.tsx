@@ -9,24 +9,24 @@ vi.mock("@/lib/admin/content-actions", () => ({
   resetSectionAction: async () => ({ ok: true }),
 }));
 
-const render = (edited: boolean) =>
-  renderToStaticMarkup(
-    <SectionForm
-      sectionKey="hero"
-      title={SECTIONS.hero.title}
-      shape={SECTIONS.hero.shape}
-      initial={sectionDefaults("hero")}
-      defaults={sectionDefaults("hero")}
-      edited={edited}
-    />,
-  );
+const form = (edited: boolean) => (
+  <SectionForm
+    sectionKey="hero"
+    title={SECTIONS.hero.title}
+    shape={SECTIONS.hero.shape}
+    initial={sectionDefaults("hero")}
+    defaults={sectionDefaults("hero")}
+    edited={edited}
+  />
+);
+const render = (edited: boolean) => renderToStaticMarkup(form(edited));
 
 test("a section shows its name, its state and its texts in both languages", () => {
   const html = render(false);
   expect(html).toContain("Accroche");
   expect(html).toContain("Texte d&#x27;origine");
-  expect(html).toContain('id="hero-intro-fr"');
-  expect(html).toContain('id="hero-intro-en"');
+  expect(html).toMatch(/id="[^"]*hero-intro-fr"/);
+  expect(html).toMatch(/id="[^"]*hero-intro-en"/);
 });
 
 test("there is nothing to save until a text changes", () => {
@@ -38,4 +38,18 @@ test("the way back to the original text is offered only once a section was edite
   const edited = render(true);
   expect(edited).toContain("Revenir au texte d&#x27;origine");
   expect(edited).toContain("Modifié");
+});
+
+// The admin keeps the page that was just left in the document, hidden: the
+// same form can be there twice.
+test("two forms in one document share no id", () => {
+  const html = renderToStaticMarkup(
+    <>
+      {form(false)}
+      {form(true)}
+    </>,
+  );
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+  expect(ids.length).toBeGreaterThan(6);
+  expect(new Set(ids).size).toBe(ids.length);
 });
