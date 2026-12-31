@@ -70,6 +70,8 @@ export function Nav({ lang, t }: NavProps) {
                 href={localeHref(locale)}
                 hrefLang={locale}
                 aria-current={locale === lang ? "true" : undefined}
+                data-track={locale === lang ? undefined : "lang_switch"}
+                data-track-to={locale === lang ? undefined : locale}
                 onClick={() => {
                   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
                 }}

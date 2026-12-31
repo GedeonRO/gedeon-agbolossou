@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
-import { dictionary } from "@/content/dictionary";
 import { site } from "@/content/site";
+import { getDictionary } from "@/lib/content/cached";
 import { defaultLocale, hasLocale } from "@/lib/i18n";
 
 export const alt = `${site.name} — portfolio`;
@@ -9,7 +9,7 @@ export const contentType = "image/png";
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  const t = dictionary[hasLocale(lang) ? lang : defaultLocale];
+  const t = await getDictionary(hasLocale(lang) ? lang : defaultLocale);
 
   return new ImageResponse(
     (

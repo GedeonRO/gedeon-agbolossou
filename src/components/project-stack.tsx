@@ -90,15 +90,21 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
             <p className="mt-8 font-mono text-xs tracking-[0.12em] text-muted uppercase">{project.kind[lang]}</p>
             <h3 className="mt-3 font-display text-[clamp(2.5rem,5vw,4rem)] leading-none font-semibold tracking-[-0.04em]">
               {/* Stretched link: the whole card is clickable, the name is the accessible label. */}
-              <Link href={href} className="after:absolute after:inset-0 after:z-30 after:rounded-[2rem] focus-visible:outline-none">
+              <Link
+                href={href}
+                data-track="project_open"
+                data-track-slug={project.slug}
+                data-track-from="card"
+                className="after:absolute after:inset-0 after:z-30 after:rounded-[2rem] focus-visible:outline-none"
+              >
                 {project.name}
               </Link>
             </h3>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-fg/85">{project.tagline[lang]}</p>
 
             <ul className="mt-6 flex flex-wrap gap-1.5" aria-label={t.stack}>
-              {project.stack.slice(0, 5).map((tech) => (
-                <li key={tech} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
+              {project.stack.slice(0, 5).map((tech, i) => (
+                <li key={i} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
                   {tech}
                 </li>
               ))}
@@ -106,12 +112,15 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
 
             {project.links?.length ? (
               <ul className="relative z-40 mt-5 flex flex-wrap gap-x-5 gap-y-1">
-                {project.links.map((link) => (
-                  <li key={link.href}>
+                {project.links.map((link, i) => (
+                  <li key={i}>
                     <a
                       href={link.href}
                       target="_blank"
                       rel="noreferrer"
+                      data-track="project_link"
+                      data-track-slug={project.slug}
+                      data-track-label={link.label}
                       className="group/link inline-flex items-center gap-1 text-sm text-muted underline-offset-4 transition-colors hover:text-acid hover:underline"
                     >
                       {link.label}

@@ -12,7 +12,7 @@ export function Stats({ lang, stats }: { lang: Locale; stats: Dictionary["stats"
       <dl className="grid grid-cols-2 border-line md:grid-cols-4">
         {stats.map((stat, i) => (
           <Reveal
-            key={stat.label}
+            key={i}
             delay={i * 0.08}
             className={`flex flex-col-reverse gap-2 border-line px-1 py-10 sm:px-6 ${i % 2 ? "border-l pl-5" : ""} ${
               i > 1 ? "border-t md:border-t-0" : ""

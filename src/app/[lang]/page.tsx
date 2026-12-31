@@ -8,14 +8,13 @@ import { ProjectStack } from "@/components/project-stack";
 import { SectionHeading } from "@/components/section-heading";
 import { Stack } from "@/components/stack";
 import { Stats } from "@/components/stats";
-import { dictionary } from "@/content/dictionary";
-import { projects } from "@/content/projects";
+import { getDictionary, getProjects } from "@/lib/content/cached";
 import { hasLocale } from "@/lib/i18n";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = dictionary[lang];
+  const [t, projects] = await Promise.all([getDictionary(lang), getProjects()]);
 
   return (
     <main id="main">

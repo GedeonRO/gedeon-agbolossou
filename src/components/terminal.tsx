@@ -48,14 +48,14 @@ export function Terminal({ t }: TerminalProps) {
           const done = progress >= line.cmd.length;
           const last = index === t.lines.length - 1;
           return (
-            <div key={line.cmd}>
+            <div key={index}>
               <Prompt>
                 {line.cmd.slice(0, visible)}
                 {done ? null : <Cursor />}
               </Prompt>
               {done
-                ? line.out.map((out) => (
-                    <p key={out} className="text-muted">
+                ? line.out.map((out, row) => (
+                    <p key={row} className="text-muted">
                       {out.split(/\s+/).map((token, i) => (
                         <Fragment key={i}>
                           <span className="whitespace-nowrap">{token}</span>{" "}
@@ -77,8 +77,8 @@ export function Terminal({ t }: TerminalProps) {
       </div>
       {/* The animation is decorative; screen readers get the content once. */}
       <div className="sr-only">
-        {t.lines.map((line) => (
-          <p key={line.cmd}>
+        {t.lines.map((line, index) => (
+          <p key={index}>
             {line.cmd}: {line.out.join(" ")}
           </p>
         ))}

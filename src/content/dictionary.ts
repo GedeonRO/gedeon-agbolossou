@@ -165,6 +165,7 @@ const fr = {
   footer: {
     built: "Conçu et développé par",
     rights: "Tous droits réservés.",
+    audience: "Mesure d'audience sans cookies.",
     top: "Retour en haut",
   },
   notFound: {
@@ -341,6 +342,7 @@ const en: Dictionary = {
   footer: {
     built: "Designed and built by",
     rights: "All rights reserved.",
+    audience: "Audience measurement, no cookies.",
     top: "Back to top",
   },
   notFound: {

@@ -137,7 +137,108 @@
   }
 }
 
+/* The admin's light theme. Only the admin sets data-theme on <html>; the
+   public site is always dark. Every pair of text and background below is
+   checked for contrast in theme.test.ts. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-ink: #f6f5fa;
+  --color-ink-2: #eeecf6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0eef7;
+  --color-line: rgb(20 19 31 / 0.1);
+  --color-line-strong: rgb(20 19 31 / 0.3);
+  --color-fg: #14131f;
+  --color-muted: #55546a;
+  --color-dim: #68677d;
+  --color-acid: #3f6212;
+  --color-violet: #5b4bdb;
+  --color-cyan: #0e7490;
+  --color-rose: #be123c;
+}
+
+/* A dark island inside the admin, whatever its theme: the preview of a
+   project, which has to look like the public site. */
+.theme-dark {
+  color-scheme: dark;
+  --color-ink: #07070b;
+  --color-ink-2: #0c0c13;
+  --color-surface: #11111a;
+  --color-surface-2: #171722;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+  --color-fg: #f3f2f8;
+  --color-muted: #a3a2b4;
+  --color-dim: #7d7c92;
+  --color-acid: #d4ff4f;
+  --color-violet: #8b7bff;
+  --color-cyan: #4de2f0;
+  --color-rose: #ff5f9e;
+  /* The site's two display faces are loaded on this block, not on <html>, so
+     the names that point at them are resolved again here. */
+  --font-display: var(--font-bricolage), var(--font-geist), sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  background-color: var(--color-ink);
+  color: var(--color-fg);
+}
+
+/* Styles that apply while the admin's sidebar is reduced to its icons. The
+   state is an attribute of <html>, set before the first paint. */
+@custom-variant nav-collapsed (&:where(html[data-nav="collapsed"] *));
+
 @layer components {
+  /* A short note the site draws near a control, on hover or keyboard focus,
+     in place of the browser's own tooltip. */
+  .tip {
+    pointer-events: none;
+    position: absolute;
+    z-index: 50;
+    white-space: nowrap;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1rem;
+    color: var(--color-fg);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .tip-host {
+    position: relative;
+  }
+  .tip-host:hover > .tip,
+  .tip-host:focus-visible > .tip {
+    opacity: 1;
+  }
+
+  /* The collapsed sidebar shows icons only: the name of each one becomes such
+     a note, beside its icon. It stays in the page for screen readers. */
+  @media (width >= 48rem) {
+    html[data-nav="collapsed"] .nav-name {
+      pointer-events: none;
+      position: absolute;
+      left: 100%;
+      z-index: 50;
+      margin-left: 0.75rem;
+      border-radius: 0.375rem;
+      border: 1px solid var(--color-line-strong);
+      background: var(--color-surface);
+      padding: 0.25rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      line-height: 1rem;
+      color: var(--color-fg);
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+    html[data-nav="collapsed"] .nav-row:hover > .nav-name,
+    html[data-nav="collapsed"] .nav-row:focus-visible > .nav-name {
+      opacity: 1;
+    }
+  }
+
   /* Animated gradient used for accent words. */
   .text-gradient {
     background-image: linear-gradient(

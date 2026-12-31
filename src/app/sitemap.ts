@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { projects } from "@/content/projects";
 import { site } from "@/content/site";
+import { getProjects } from "@/lib/content/cached";
 import { locales } from "@/lib/i18n";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const projects = await getProjects();
   const paths = ["", ...projects.map((project) => `/work/${project.slug}`)];
 
   return paths.flatMap((path) =>

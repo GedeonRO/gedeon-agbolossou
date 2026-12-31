@@ -5,7 +5,8 @@ import { dictionary } from "@/content/dictionary";
 import { defaultLocale, hasLocale } from "@/lib/i18n";
 
 export default async function NotFound() {
-  const current = await lang();
+  // Undefined under the admin's root layout, which has no language.
+  const current = (await lang()) ?? "";
   const locale = hasLocale(current) ? current : defaultLocale;
   const t = dictionary[locale].notFound;
 

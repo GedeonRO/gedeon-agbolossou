@@ -1,10 +1,14 @@
+import { cacheLife } from "next/cache";
 import type { Dictionary } from "@/content/dictionary";
 import { site } from "@/content/site";
 import { ArrowUp } from "./icons";
 
-// Cached at build time; Cache Components forbids reading the clock while prerendering.
+// Cached at build time; Cache Components forbids reading the clock while
+// prerendering. Kept for days: a page is renewed as often as its shortest-lived
+// part, and every renewal reads the site's content again.
 async function currentYear() {
   "use cache";
+  cacheLife("days");
   return new Date().getFullYear();
 }
 
@@ -14,7 +18,7 @@ export async function Footer({ t }: { t: Dictionary["footer"] }) {
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm text-dim sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
-          © {year} {site.name}. {t.rights}
+          © {year} {site.name}. {t.rights} {t.audience}
         </p>
         <p className="font-mono text-xs">
           {t.built} <span className="text-muted">{site.name}</span> · Next.js · Tailwind · Motion

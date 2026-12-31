@@ -53,6 +53,7 @@ export function Contact({ lang, t, cvLabel }: { lang: Locale; t: Dictionary["con
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href={`mailto:${site.email}`}
+              data-track="email_open"
               className="group flex items-center gap-3 rounded-full bg-fg py-2 pr-6 pl-2 text-ink transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
               <span className="grid size-11 place-items-center rounded-full bg-ink text-lg text-acid transition-transform duration-500 group-hover:-rotate-12">
@@ -63,6 +64,7 @@ export function Contact({ lang, t, cvLabel }: { lang: Locale; t: Dictionary["con
             <button
               type="button"
               onClick={copy}
+              data-track="email_copy"
               className="relative grid size-[3.75rem] place-items-center rounded-full border border-line-strong text-lg transition-colors hover:bg-white/5"
               aria-label={copied ? t.copied : t.copy}
               title={t.copy}
@@ -92,6 +94,8 @@ export function Contact({ lang, t, cvLabel }: { lang: Locale; t: Dictionary["con
                   href={href}
                   target="_blank"
                   rel="noreferrer"
+                  data-track="social_click"
+                  data-track-network={label.toLowerCase()}
                   className="group flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-fg"
                 >
                   <Icon className="size-4" />
@@ -104,6 +108,9 @@ export function Contact({ lang, t, cvLabel }: { lang: Locale; t: Dictionary["con
               <a
                 href={site.cv[lang]}
                 download
+                data-track="cv_download"
+                data-track-lang={lang}
+                data-track-place="contact"
                 className="group flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-fg"
               >
                 <Download className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" />

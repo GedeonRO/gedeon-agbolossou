@@ -18,7 +18,7 @@ export function Expertise({ t }: { t: Dictionary["expertise"] }) {
           {t.items.map((item, i) => {
             const Icon = icons[i];
             return (
-              <li key={item.title} className="lg:col-span-2">
+              <li key={i} className="lg:col-span-2">
                 <Reveal delay={i * 0.06} className="h-full">
                   <Spotlight glow={glows[i]} className="group h-full rounded-3xl border border-line bg-surface/60 p-7 transition-colors hover:bg-surface">
                     <div
