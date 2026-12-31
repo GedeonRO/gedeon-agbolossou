@@ -11,10 +11,13 @@ import type { FieldError } from "@/lib/content/shape";
 import {
   createProject,
   deleteDraft,
+  discardDraft,
   importProjects,
   listProjects,
   moveProject,
+  publishProject,
   resetSection,
+  saveDraft,
   saveSection,
   setHidden,
 } from "@/lib/content/store";
@@ -146,4 +149,96 @@ export async function deleteDraftAction(formData: FormData): Promise<void> {
   await quietly("deleteDraft", (db) => deleteDraft(db, field(formData, "slug")));
   updateTag(CONTENT_TAG);
   redirect(adminHref("/projets"));
+}
+
+// --- One project's form -----------------------------------------------------
+
+// `saved`: the draft was stored even though the action could not finish.
+export type ProjectSaveState =
+  | { ok: true; slug: string }
+  | { ok: false; message: string; errors?: FieldError[]; saved?: true };
+
+const DRAFT_ERRORS = {
+  missing: "Ce projet n'existe plus.",
+  slug: PROJECT_ERRORS.slug,
+  taken: PROJECT_ERRORS.taken,
+  fixed: "L'adresse d'un projet publié ne change plus.",
+} as const;
+
+const refused = (message: string, errors?: FieldError[]): ProjectSaveState => ({ ok: false, message, ...(errors ? { errors } : {}) });
+
+type Draft = Awaited<ReturnType<typeof saveDraft>>;
+const draftRefusal = (result: Exclude<Draft, { ok: true }>): ProjectSaveState =>
+  "errors" in result ? refused(TO_FIX, result.errors) : refused(DRAFT_ERRORS[result.error]);
+
+// Stores what the form holds, complete or not. Nothing changes on the site.
+// `newSlug` moves the project to another address, before its first publication.
+export async function saveDraftAction(slug: string, form: unknown, newSlug?: string): Promise<ProjectSaveState> {
+  await requireAdmin();
+  if (typeof slug !== "string") return refused(DRAFT_ERRORS.missing);
+  const db = getDb();
+  if (!db) return refused(DB_UNCONFIGURED);
+
+  let stored: string;
+  try {
+    const result = await saveDraft(db, slug, form, typeof newSlug === "string" ? newSlug : undefined);
+    if (!result.ok) return draftRefusal(result);
+    stored = result.slug;
+  } catch (error) {
+    console.error("saveDraft", error instanceof Error ? error.name : error);
+    return refused(DB_UNREACHABLE);
+  }
+  // The address changed: the form's page moves with the project.
+  if (stored !== slug) redirect(adminHref(`/projets/${stored}`));
+  refresh();
+  return { ok: true, slug: stored };
+}
+
+// Stores the draft, then makes it the published version if it has everything
+// the public page needs. Refused, the draft stays stored and the answer lists
+// what is missing.
+export async function publishProjectAction(slug: string, form: unknown): Promise<ProjectSaveState> {
+  await requireAdmin();
+  if (typeof slug !== "string") return refused(DRAFT_ERRORS.missing);
+  const db = getDb();
+  if (!db) return refused(DB_UNCONFIGURED);
+
+  let missing: FieldError[] | null = null;
+  try {
+    const stored = await saveDraft(db, slug, form);
+    if (!stored.ok) return draftRefusal(stored);
+    const result = await publishProject(db, slug, new Date());
+    if (!result.ok) {
+      if (!("errors" in result)) return refused(DRAFT_ERRORS.missing);
+      missing = result.errors;
+    }
+  } catch (error) {
+    console.error("publishProject", error instanceof Error ? error.name : error);
+    return refused(DB_UNREACHABLE);
+  }
+
+  if (missing) {
+    refresh();
+    return { ok: false, message: "Il manque des éléments pour publier.", errors: missing, saved: true };
+  }
+  updateTag(CONTENT_TAG);
+  refresh();
+  return { ok: true, slug };
+}
+
+// The draft takes the published version back.
+export async function discardDraftAction(slug: string): Promise<ProjectSaveState> {
+  await requireAdmin();
+  if (typeof slug !== "string") return refused(DRAFT_ERRORS.missing);
+  const db = getDb();
+  if (!db) return refused(DB_UNCONFIGURED);
+
+  try {
+    await discardDraft(db, slug);
+  } catch (error) {
+    console.error("discardDraft", error instanceof Error ? error.name : error);
+    return refused(DB_UNREACHABLE);
+  }
+  refresh();
+  return { ok: true, slug };
 }

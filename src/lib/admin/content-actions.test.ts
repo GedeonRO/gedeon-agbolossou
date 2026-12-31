@@ -4,6 +4,7 @@ import { siteSections } from "@/db/schema";
 import { createTestDb } from "@/db/testing";
 import { sectionDefaults } from "@/lib/content/sections";
 import { projects as codeProjects } from "@/content/projects";
+import { blankProject, sameContent, toForm, type ProjectForm } from "@/lib/content/project";
 import { findProject, listProjects, readSections } from "@/lib/content/store";
 import { createSessionToken, SESSION_COOKIE, sessionKey } from "./session";
 
@@ -250,5 +251,131 @@ test("no project action writes without a session", async () => {
   await expect(deleteDraftAction(form({ slug: "boble" }))).rejects.toThrow("NOT_FOUND");
 
   expect(await slugs()).toEqual([]);
+  expect(world.updateTag).toEqual([]);
+});
+
+// --- One project's form -----------------------------------------------------
+
+// The form of a project written in the code: complete, so it can be published.
+const completeForm = (): ProjectForm => {
+  const { slug: _slug, ...content } = structuredClone(codeProjects[0]);
+  void _slug;
+  return toForm(content);
+};
+const texts = (value: ProjectForm, lang: "fr" | "en") => value.text[lang] as Record<string, unknown>;
+// Signs in, imports the site's projects and starts an empty one called "nouveau".
+const withDraft = async () => {
+  const all = await actions();
+  signIn();
+  await all.importProjectsAction();
+  await all.createProjectAction(null, form({ name: "Nouveau", slug: "nouveau" })).catch(() => {});
+  world.updateTag.length = 0;
+  return all;
+};
+
+test("saving a draft does not change the site", async () => {
+  const { saveDraftAction } = await withDraft();
+  const slug = codeProjects[0].slug;
+  const edited = completeForm();
+  texts(edited, "fr").tagline = "Nouvelle accroche";
+
+  expect(await saveDraftAction(slug, edited)).toEqual({ ok: true, slug });
+
+  const row = await findProject(db, slug);
+  expect(row?.draft.tagline.fr).toBe("Nouvelle accroche");
+  expect(row?.published?.tagline.fr).toBe(codeProjects[0].tagline.fr);
+  expect(world.updateTag).toEqual([]);
+});
+
+test("a malformed draft is refused with the fields to fix", async () => {
+  const { saveDraftAction } = await withDraft();
+  const broken = completeForm();
+  texts(broken, "fr").accentA = "rouge";
+
+  expect(await saveDraftAction(codeProjects[0].slug, broken)).toEqual({
+    ok: false,
+    message: "Certains champs sont à corriger.",
+    errors: [{ path: "accentA", lang: null, message: "Couleur : # suivi de 6 chiffres hexadécimaux" }],
+  });
+  expect(await saveDraftAction("inconnu", completeForm())).toEqual({ ok: false, message: "Ce projet n'existe plus." });
+});
+
+test("publishing a complete draft puts it online and refreshes the site", async () => {
+  const { publishProjectAction } = await withDraft();
+
+  expect(await publishProjectAction("nouveau", completeForm())).toEqual({ ok: true, slug: "nouveau" });
+
+  const row = await findProject(db, "nouveau");
+  expect(row?.published?.name).toBe(codeProjects[0].name);
+  expect(row?.publishedAt).toBeInstanceOf(Date);
+  expect(world.updateTag).toEqual(["site-content"]);
+});
+
+test("publishing an incomplete draft keeps the draft and lists what is missing", async () => {
+  const { publishProjectAction } = await withDraft();
+  const partial = toForm(blankProject("Nouveau"));
+  texts(partial, "fr").tagline = "Une accroche";
+
+  const result = await publishProjectAction("nouveau", partial);
+
+  expect(result).toMatchObject({ ok: false, message: "Il manque des éléments pour publier." });
+  const errors = result.ok ? [] : (result.errors ?? []);
+  expect(errors).toContainEqual({ path: "tagline", lang: "en", message: "À remplir" });
+  expect(errors).not.toContainEqual({ path: "tagline", lang: "fr", message: "À remplir" });
+  expect(errors).toContainEqual({ path: "media", lang: null, message: "Ajoute une vidéo ou une image de couverture" });
+
+  const row = await findProject(db, "nouveau");
+  expect(row?.draft.tagline.fr).toBe("Une accroche");
+  expect(row?.published).toBeNull();
+  expect(world.updateTag).toEqual([]);
+});
+
+test("a draft's address can change, and a published project's cannot", async () => {
+  const { saveDraftAction } = await withDraft();
+  const draft = toForm(blankProject("Nouveau"));
+
+  expect(await saveDraftAction("nouveau", draft, "Pas Une Adresse")).toEqual({
+    ok: false,
+    message: "Adresse : minuscules, chiffres et tirets, 2 à 40 caractères.",
+  });
+  expect(await saveDraftAction("nouveau", draft, codeProjects[1].slug)).toEqual({ ok: false, message: "Cette adresse existe déjà." });
+  // The form's page moves with the project.
+  await expect(saveDraftAction("nouveau", draft, "renomme")).rejects.toThrow("REDIRECT /porte-test-123/projets/renomme");
+  expect(await findProject(db, "nouveau")).toBeNull();
+  expect(await findProject(db, "renomme")).not.toBeNull();
+
+  expect(await saveDraftAction(codeProjects[0].slug, completeForm(), "autre-adresse")).toEqual({
+    ok: false,
+    message: "L'adresse d'un projet publié ne change plus.",
+  });
+  expect(await findProject(db, "autre-adresse")).toBeNull();
+});
+
+test("discarding the changes restores the published version", async () => {
+  const { discardDraftAction, saveDraftAction } = await withDraft();
+  const slug = codeProjects[0].slug;
+  const edited = completeForm();
+  texts(edited, "en").summary = "Changed";
+  await saveDraftAction(slug, edited);
+
+  expect(await discardDraftAction(slug)).toEqual({ ok: true, slug });
+
+  const row = await findProject(db, slug);
+  expect(sameContent(row?.draft, row?.published)).toBe(true);
+  expect(world.updateTag).toEqual([]);
+});
+
+test("no form action writes without a session", async () => {
+  const { discardDraftAction, publishProjectAction, saveDraftAction } = await withDraft();
+  world.cookies.clear();
+  const slug = codeProjects[0].slug;
+  const edited = completeForm();
+  texts(edited, "fr").tagline = "Piraté";
+
+  await expect(saveDraftAction(slug, edited)).rejects.toThrow("NOT_FOUND");
+  await expect(publishProjectAction(slug, edited)).rejects.toThrow("NOT_FOUND");
+  await expect(discardDraftAction(slug)).rejects.toThrow("NOT_FOUND");
+
+  expect((await findProject(db, slug))?.draft.tagline.fr).toBe(codeProjects[0].tagline.fr);
   expect(world.updateTag).toEqual([]);
 });

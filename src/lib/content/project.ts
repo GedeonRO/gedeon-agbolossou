@@ -288,3 +288,75 @@ export function sameContent(a: unknown, b: unknown): boolean {
   }
   return a === b;
 }
+
+// --- For the admin's form and preview ----------------------------------------
+
+// The preview draws a draft the way the public page would. An image or a video
+// the draft has not finished describing (no file, no size) cannot be drawn: it
+// is left out, and the page shows what is ready.
+export function previewContent(content: ProjectContent): ProjectContent {
+  const drawable = (shot: Shot) => Boolean(shot.src) && shot.width > 0 && shot.height > 0;
+  const { video, cover, phones, gallery, ...rest } = content.media;
+  const media: ProjectMedia = { ...rest };
+  if (video && video.poster && drawable(video)) media.video = video;
+  if (cover && drawable(cover)) media.cover = cover;
+  const readyPhones = (phones ?? []).filter(drawable);
+  if (readyPhones.length) media.phones = readyPhones;
+  const readyGallery = (gallery ?? []).filter(drawable);
+  if (readyGallery.length) media.gallery = readyGallery;
+  return { ...content, media };
+}
+
+// Prefix of the ids of the form's text fields; a media's id starts with "media".
+export const PROJECT_FIELD_PREFIX = "p";
+
+// The id of the field (or of the block) that shows an error.
+export function errorTarget(error: FieldError): string {
+  const parts = error.path.split(".");
+  const start = parts[0] === "media" ? [] : [PROJECT_FIELD_PREFIX];
+  return [...start, ...parts, ...(error.lang ? [error.lang] : [])].join("-");
+}
+
+const MEDIA_BLOCKS: Record<string, string> = {
+  video: "Vidéo",
+  cover: "Image de couverture",
+  phones: "Écrans de téléphone",
+  gallery: "Aperçus",
+};
+const MEDIA_ITEMS: Record<string, string> = { phones: "Écran de téléphone", gallery: "Aperçu" };
+const MEDIA_PARTS: Record<string, string> = { src: "fichier", poster: "image d'attente", alt: "description" };
+
+function mediaNames([block, ...rest]: string[]): string[] {
+  if (block === undefined) return [];
+  if (block === "frame") return ["Libellé du cadre"];
+  const [first, ...after] = rest;
+  const listed = MEDIA_ITEMS[block] !== undefined && first !== undefined && /^\d+$/.test(first);
+  const name = listed ? `${MEDIA_ITEMS[block]} ${Number(first) + 1}` : (MEDIA_BLOCKS[block] ?? block);
+  const part = listed ? after[0] : first;
+  return part ? [name, MEDIA_PARTS[part] ?? part] : [name];
+}
+
+function textNames(parts: string[]): string[] {
+  const names: string[] = [];
+  let shape: Shape | undefined = PROJECT_SHAPE;
+  for (const part of parts) {
+    if (!shape) break;
+    if (shape.type === "object") {
+      shape = shape.fields[part];
+      if (shape && shape.type !== "object") names.push(shape.label);
+    } else if (shape.type === "list") {
+      // The element's number joins the list's name: "Points techniques 2".
+      names[names.length - 1] = `${names.at(-1)} ${Number(part) + 1}`;
+      shape = shape.item;
+    }
+  }
+  return names;
+}
+
+// How the form names the field an error is about, for the list of what is
+// missing: "Points techniques 2 › Titre (EN)".
+export function errorLabel(error: FieldError): string {
+  const parts = error.path.split(".");
+  const names = parts[0] === "media" ? ["Médias", ...mediaNames(parts.slice(1))] : textNames(parts);
+  return names.join(" › ") + (error.lang ? ` (${error.lang.toUpperCase()})` : "");
+}

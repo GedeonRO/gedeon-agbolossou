@@ -125,7 +125,7 @@ function ListField({ shape, path, context }: { shape: ListShape; path: Path; con
   const change = (next: Pair) => context.onChange(next);
 
   return (
-    <fieldset>
+    <fieldset id={[context.idPrefix, ...path].join("-")}>
       <legend className="text-sm text-muted">{shape.label}</legend>
       {error ? <p className="mt-1 text-sm text-rose">{error.message}</p> : null}
 

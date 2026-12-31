@@ -2,9 +2,12 @@ import { expect, test } from "vitest";
 import { projects } from "@/content/projects";
 import {
   blankProject,
+  errorLabel,
+  errorTarget,
   isMediaSrc,
   parseProject,
   parseStored,
+  previewContent,
   PROJECT_SHAPE,
   sameContent,
   SLUG_PATTERN,
@@ -188,4 +191,54 @@ test("parseStored returns null for something that is not a project", () => {
 test("a project address is lowercase letters, digits and dashes", () => {
   for (const slug of ["ab", "mon-projet-2", "a".repeat(40)]) expect(SLUG_PATTERN.test(slug)).toBe(true);
   for (const slug of ["a", "A-b", "a b", "a_b", "a".repeat(41), "é"]) expect(SLUG_PATTERN.test(slug)).toBe(false);
+});
+
+// --- What the admin's form and preview need ---------------------------------
+
+test("a draft's unfinished media are left out of its preview", () => {
+  const alt = { fr: "", en: "" };
+  const draft = blankProject("Nouveau");
+  draft.media = {
+    display: "screen",
+    frame: { kind: "browser", label: "" },
+    video: { src: "/v.mp4", poster: "", width: 1920, height: 1080, alt },
+    cover: { src: "/cover.jpg", width: 0, height: 0, alt },
+    phones: [
+      { src: "/a.png", width: 390, height: 844, alt },
+      { src: "", width: 390, height: 844, alt },
+    ],
+    gallery: [{ src: "", width: 0, height: 0, alt }],
+  };
+
+  const preview = previewContent(draft);
+
+  expect(preview.media.video).toBeUndefined();
+  expect(preview.media.cover).toBeUndefined();
+  expect(preview.media.phones).toEqual([{ src: "/a.png", width: 390, height: 844, alt }]);
+  expect(preview.media.gallery).toBeUndefined();
+  expect(preview.name).toBe("Nouveau");
+  // A complete project is shown as it is.
+  const complete = contentOf(projects[0].slug);
+  expect(previewContent(complete)).toEqual(complete);
+});
+
+test("an error is named the way the form names its field", () => {
+  expect(errorLabel({ path: "name", lang: null, message: "À remplir" })).toBe("Nom");
+  expect(errorLabel({ path: "tagline", lang: "en", message: "À remplir" })).toBe("Accroche (EN)");
+  expect(errorLabel({ path: "built", lang: null, message: "Au moins 1" })).toBe("Ce que j'ai construit");
+  expect(errorLabel({ path: "highlights.1.title", lang: "fr", message: "À remplir" })).toBe("Points techniques 2 › Titre (FR)");
+  expect(errorLabel({ path: "media", lang: null, message: "x" })).toBe("Médias");
+  expect(errorLabel({ path: "media.frame.label", lang: null, message: "x" })).toBe("Médias › Libellé du cadre");
+  expect(errorLabel({ path: "media.video.poster", lang: null, message: "x" })).toBe("Médias › Vidéo › image d'attente");
+  expect(errorLabel({ path: "media.cover", lang: null, message: "x" })).toBe("Médias › Image de couverture");
+  expect(errorLabel({ path: "media.phones", lang: null, message: "x" })).toBe("Médias › Écrans de téléphone");
+  expect(errorLabel({ path: "media.phones.0.alt", lang: "en", message: "x" })).toBe("Médias › Écran de téléphone 1 › description (EN)");
+  expect(errorLabel({ path: "media.gallery.2.src", lang: null, message: "x" })).toBe("Médias › Aperçu 3 › fichier");
+});
+
+test("an error points at the field that shows it", () => {
+  expect(errorTarget({ path: "name", lang: null, message: "x" })).toBe("p-name");
+  expect(errorTarget({ path: "highlights.1.title", lang: "en", message: "x" })).toBe("p-highlights-1-title-en");
+  expect(errorTarget({ path: "media.phones.0.alt", lang: "fr", message: "x" })).toBe("media-phones-0-alt-fr");
+  expect(errorTarget({ path: "media", lang: null, message: "x" })).toBe("media");
 });
