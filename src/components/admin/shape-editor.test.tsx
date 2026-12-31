@@ -76,3 +76,23 @@ test("an error is shown under its field and linked to it", () => {
   expect(html).not.toContain('id="t-intro-fr-error"');
   expect(html).toContain("3 éléments au plus");
 });
+
+test("a list at its smallest cannot lose an element, and at its largest cannot gain one", () => {
+  const bounded: ObjectShape = {
+    type: "object",
+    fields: { lines: { type: "list", label: "Lignes", itemLabel: "une ligne", min: 1, max: 2, item: { type: "text", label: "Ligne", max: 40 } } },
+  };
+  const draw = (lines: string[]) =>
+    renderToStaticMarkup(
+      <ShapeEditor shape={bounded} value={{ fr: { lines }, en: { lines } }} onChange={() => {}} errors={[]} idPrefix="b" />,
+    );
+  const disabled = (label: string) => new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`);
+
+  const smallest = draw(["a"]);
+  expect(smallest).toMatch(disabled("Retirer"));
+  expect(smallest).not.toMatch(disabled("Ajouter une ligne"));
+
+  const largest = draw(["a", "b"]);
+  expect(largest).toMatch(disabled("Ajouter une ligne"));
+  expect(largest).not.toMatch(disabled("Retirer"));
+});

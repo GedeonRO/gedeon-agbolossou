@@ -153,7 +153,12 @@ function ListField({ shape, path, context }: { shape: ListShape; path: Path; con
                 <span className="sr-only">Descendre</span>
               </button>
               {fixed ? null : (
-                <button type="button" className={ICON_BUTTON} onClick={() => change(listRemove(context.value, path, index))}>
+                <button
+                  type="button"
+                  className={ICON_BUTTON}
+                  disabled={length <= shape.min}
+                  onClick={() => change(listRemove(context.value, path, index))}
+                >
                   <Close />
                   <span className="sr-only">Retirer</span>
                 </button>
