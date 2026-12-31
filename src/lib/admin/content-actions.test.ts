@@ -3,7 +3,8 @@ import type { Db } from "@/db/client";
 import { siteSections } from "@/db/schema";
 import { createTestDb } from "@/db/testing";
 import { sectionDefaults } from "@/lib/content/sections";
-import { readSections } from "@/lib/content/store";
+import { projects as codeProjects } from "@/content/projects";
+import { findProject, listProjects, readSections } from "@/lib/content/store";
 import { createSessionToken, SESSION_COOKIE, sessionKey } from "./session";
 
 // Next's request, cache and navigation are replaced by the smallest stand-ins,
@@ -137,4 +138,117 @@ test("a database that fails is reported without details", async () => {
     message: "Base de données injoignable. Réessaie dans un instant.",
   });
   log.mockRestore();
+});
+
+// --- Projects -------------------------------------------------------------
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+};
+const slugs = async () => (await listProjects(db)).map((row) => row.slug);
+
+test("importing fills the table once and refreshes the site", async () => {
+  const { importProjectsAction } = await actions();
+  signIn();
+
+  await importProjectsAction();
+  expect(await slugs()).toEqual(codeProjects.map((project) => project.slug));
+  expect(world.updateTag).toEqual(["site-content"]);
+
+  await importProjectsAction();
+  expect(await slugs()).toHaveLength(codeProjects.length);
+});
+
+test("a new project waits for the import, then needs a name and a free address", async () => {
+  const { createProjectAction, importProjectsAction } = await actions();
+  signIn();
+
+  // A lone draft in an empty table would empty the public site.
+  expect(await createProjectAction(null, form({ name: "Nouveau", slug: "nouveau" }))).toEqual({
+    ok: false,
+    message: "Importe d'abord les projets du site.",
+  });
+  expect(await slugs()).toEqual([]);
+
+  await importProjectsAction();
+  expect(await createProjectAction(null, form({ name: " ", slug: "nouveau" }))).toEqual({
+    ok: false,
+    message: "Donne un nom (60 caractères au plus).",
+  });
+  expect(await createProjectAction(null, form({ name: "Nouveau", slug: "Nouveau Projet" }))).toEqual({
+    ok: false,
+    message: "Adresse : minuscules, chiffres et tirets, 2 à 40 caractères.",
+  });
+  expect(await createProjectAction(null, form({ name: "Nouveau", slug: codeProjects[0].slug }))).toEqual({
+    ok: false,
+    message: "Cette adresse existe déjà.",
+  });
+
+  await expect(createProjectAction(null, form({ name: "Nouveau", slug: "nouveau" }))).rejects.toThrow(
+    "REDIRECT /porte-test-123/projets/nouveau",
+  );
+  const created = await findProject(db, "nouveau");
+  expect(created?.published).toBeNull();
+  expect((await slugs()).at(-1)).toBe("nouveau");
+});
+
+test("hiding and showing a project refresh the site", async () => {
+  const { importProjectsAction, setHiddenAction } = await actions();
+  signIn();
+  await importProjectsAction();
+  const slug = codeProjects[0].slug;
+  world.updateTag.length = 0;
+
+  await setHiddenAction(form({ slug, hidden: "1" }));
+  expect((await findProject(db, slug))?.hidden).toBe(true);
+  expect(world.updateTag).toEqual(["site-content"]);
+
+  await setHiddenAction(form({ slug, hidden: "0" }));
+  expect((await findProject(db, slug))?.hidden).toBe(false);
+  expect(world.updateTag).toEqual(["site-content", "site-content"]);
+});
+
+test("moving a project changes the order of the site", async () => {
+  const { importProjectsAction, moveProjectAction } = await actions();
+  signIn();
+  await importProjectsAction();
+  const [first, second, ...rest] = codeProjects.map((project) => project.slug);
+  world.updateTag.length = 0;
+
+  await moveProjectAction(form({ slug: second, delta: "-1" }));
+  expect(await slugs()).toEqual([second, first, ...rest]);
+  expect(world.updateTag).toEqual(["site-content"]);
+
+  // Anything but one step is ignored.
+  await moveProjectAction(form({ slug: second, delta: "5" }));
+  expect(await slugs()).toEqual([second, first, ...rest]);
+});
+
+test("deleting removes a project that was never published, and no other", async () => {
+  const { createProjectAction, deleteDraftAction, importProjectsAction } = await actions();
+  signIn();
+  await importProjectsAction();
+  await createProjectAction(null, form({ name: "Nouveau", slug: "nouveau" })).catch(() => {});
+
+  await expect(deleteDraftAction(form({ slug: "nouveau" }))).rejects.toThrow("REDIRECT /porte-test-123/projets");
+  expect(await findProject(db, "nouveau")).toBeNull();
+
+  const online = codeProjects[0].slug;
+  await expect(deleteDraftAction(form({ slug: online }))).rejects.toThrow("REDIRECT /porte-test-123/projets");
+  expect(await findProject(db, online)).not.toBeNull();
+});
+
+test("no project action writes without a session", async () => {
+  const { createProjectAction, deleteDraftAction, importProjectsAction, moveProjectAction, setHiddenAction } = await actions();
+
+  await expect(importProjectsAction()).rejects.toThrow("NOT_FOUND");
+  await expect(createProjectAction(null, form({ name: "Nouveau", slug: "nouveau" }))).rejects.toThrow("NOT_FOUND");
+  await expect(moveProjectAction(form({ slug: "boble", delta: "1" }))).rejects.toThrow("NOT_FOUND");
+  await expect(setHiddenAction(form({ slug: "boble", hidden: "1" }))).rejects.toThrow("NOT_FOUND");
+  await expect(deleteDraftAction(form({ slug: "boble" }))).rejects.toThrow("NOT_FOUND");
+
+  expect(await slugs()).toEqual([]);
+  expect(world.updateTag).toEqual([]);
 });
