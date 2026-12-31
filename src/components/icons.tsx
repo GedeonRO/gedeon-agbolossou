@@ -244,3 +244,9 @@ export const Upload = (props: IconProps) => (
     <path d="M12 3v12" />
   </Icon>
 );
+
+export const ChevronDown = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
