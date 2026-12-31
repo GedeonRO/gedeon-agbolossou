@@ -9,9 +9,11 @@ import { resolveContent, type SiteContent } from "./load";
 // One tag for everything the admin can change: saving in the admin expires it.
 export const CONTENT_TAG = "site-content";
 
-// What every public page reads. The database is only queried when this entry
-// is filled: at build time, after a change in the admin, and at most every
-// thirty days. A visit never waits for the database.
+// What every public page reads. The database is queried when this entry is
+// filled: at build time, after a change in the admin, and when a page is
+// renewed (a server that keeps its memory fills it at most every thirty days;
+// on serverless hosting each renewal of a page may fill it again, about once a
+// day per page). A visit to a page already made never waits for the database.
 export async function getSiteContent(): Promise<SiteContent> {
   "use cache";
   cacheTag(CONTENT_TAG);

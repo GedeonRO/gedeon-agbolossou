@@ -21,6 +21,16 @@ export function CaseStudy({ project, next, index, lang, t }: CaseStudyProps) {
   const backdrop = `radial-gradient(circle at 80% 10%, ${accent}40, transparent 55%), radial-gradient(circle at 10% 90%, ${accent2}33, transparent 55%), #0b0b11`;
   const phoneCols = media.phones && media.phones.length > 3 ? "lg:grid-cols-5" : "lg:mx-auto lg:max-w-3xl";
 
+  const stack = (
+    <ul className="flex flex-wrap gap-2" aria-label={t.work.stack}>
+      {project.stack.map((tech, i) => (
+        <li key={i} className="rounded-full border border-line px-4 py-2 font-mono text-xs text-muted">
+          {tech}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <main id="main" className="relative isolate overflow-x-clip">
       <div
@@ -175,17 +185,14 @@ export function CaseStudy({ project, next, index, lang, t }: CaseStudyProps) {
             ))}
           </ul>
 
-          <Reveal className="mt-10">
-            <ul className="flex flex-wrap gap-2" aria-label={t.work.stack}>
-              {project.stack.map((tech, i) => (
-                <li key={i} className="rounded-full border border-line px-4 py-2 font-mono text-xs text-muted">
-                  {tech}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+          <Reveal className="mt-10">{stack}</Reveal>
         </section>
-      ) : null}
+      ) : (
+        // The technologies do not depend on the technical points.
+        <section className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>{stack}</Reveal>
+        </section>
+      )}
 
       {/* The product's website, for projects whose main visual is the app */}
       {media.display === "phones" && media.video ? (

@@ -25,6 +25,9 @@ test("a project without figures or highlights shows neither section", () => {
   expect(html).toContain(boble.name);
   expect(html).not.toContain(t.caseStudy.highlights);
   expect(html).not.toContain("<dl class=\"grid grid-cols-2 gap-px");
+  // The technologies do not depend on the technical points.
+  expect(html).toContain(`aria-label="${t.work.stack}"`);
+  for (const tech of boble.stack) expect(html).toContain(`>${tech}</li>`);
 });
 
 test("two items with the same text do not collide", () => {

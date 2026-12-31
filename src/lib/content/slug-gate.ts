@@ -21,12 +21,18 @@ type Options = {
   missMs?: number;
   // Longest wait for the database when an address is unknown.
   timeoutMs?: number;
+  // What a project's address looks like; anything else is missing outright.
+  pattern?: RegExp;
 };
 
-export function createSlugGate({ load, fallback, now = Date.now, ttlMs = 60_000, missMs = 5_000, timeoutMs = 1_500 }: Options): SlugGate {
+export function createSlugGate({ load, fallback, now = Date.now, ttlMs = 60_000, missMs = 5_000, timeoutMs = 1_500, pattern }: Options): SlugGate {
   let known = new Set(fallback);
   let attemptedAt = Number.NEGATIVE_INFINITY;
   let pending: Promise<void> | null = null;
+  // Whether the list ever came from the database on this server (or the
+  // database said it holds nothing). Until then the gate knows the code's
+  // projects only, and cannot call another address missing.
+  let answered = false;
 
   // One refresh at a time, shared by everyone who asks meanwhile. It never
   // rejects: a database that fails leaves the current list in place.
@@ -36,6 +42,7 @@ export function createSlugGate({ load, fallback, now = Date.now, ttlMs = 60_000,
     pending = (async () => {
       try {
         known = new Set((await load()) ?? fallback);
+        answered = true;
       } catch {
         // Keep what we have.
       } finally {
@@ -64,10 +71,13 @@ export function createSlugGate({ load, fallback, now = Date.now, ttlMs = 60_000,
         }
         return true;
       }
+      if (pattern && !pattern.test(slug)) return false;
       // Unknown: it may have been published a moment ago, so ask, but not on
       // every request (anyone can request addresses that do not exist).
       if (now() - attemptedAt > missMs || pending) await atMost(refresh(), timeoutMs);
-      return known.has(slug);
+      // A database slow to wake, or down, on a server that just started: the
+      // page is served and answers "missing" itself if it is.
+      return known.has(slug) || !answered;
     },
   };
 }

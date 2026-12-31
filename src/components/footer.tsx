@@ -1,10 +1,14 @@
+import { cacheLife } from "next/cache";
 import type { Dictionary } from "@/content/dictionary";
 import { site } from "@/content/site";
 import { ArrowUp } from "./icons";
 
-// Cached at build time; Cache Components forbids reading the clock while prerendering.
+// Cached at build time; Cache Components forbids reading the clock while
+// prerendering. Kept for days: a page is renewed as often as its shortest-lived
+// part, and every renewal reads the site's content again.
 async function currentYear() {
   "use cache";
+  cacheLife("days");
   return new Date().getFullYear();
 }
 

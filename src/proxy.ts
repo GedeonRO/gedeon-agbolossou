@@ -3,6 +3,7 @@ import { projects } from "@/content/projects";
 import { getDb } from "@/db/client";
 import { ADMIN_SEGMENT, adminPath } from "@/lib/admin/config";
 import { SESSION_COOKIE, sessionKey, verifySessionToken } from "@/lib/admin/session";
+import { SLUG_PATTERN } from "@/lib/content/project";
 import { createSlugGate } from "@/lib/content/slug-gate";
 import { onlineSlugs } from "@/lib/content/store";
 import {
@@ -39,6 +40,7 @@ const caseStudies = createSlugGate({
     return db ? onlineSlugs(db) : null;
   },
   fallback: projects.map((project) => project.slug),
+  pattern: SLUG_PATTERN,
 });
 
 // The admin's sign-in page, under the secret path.

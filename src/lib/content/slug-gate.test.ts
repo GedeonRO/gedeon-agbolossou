@@ -91,9 +91,42 @@ test("a slow database is not waited for longer than the limit", async () => {
   const gate = createSlugGate({ load: never, fallback: FALLBACK, timeoutMs: 20 });
   const started = Date.now();
 
-  expect(await gate.has("inconnu")).toBe(false);
+  await gate.has("inconnu");
   expect(Date.now() - started).toBeLessThan(1_000);
   expect(await gate.has("boble")).toBe(true);
+});
+
+// A project created in the admin exists only in the database. On a server
+// that has just started, with a database that is slow to wake or down, the
+// gate does not know it: it must not answer "missing" for a page that exists.
+test("while the database has never answered, an unknown address is left to the page", async () => {
+  const slow = createSlugGate({ load: never, fallback: FALLBACK, timeoutMs: 20 });
+  expect(await slow.has("nouveau")).toBe(true);
+  // And again at once, without waiting a second time.
+  expect(await slow.has("nouveau")).toBe(true);
+
+  const down = createSlugGate({ load: async () => Promise.reject(new Error("down")), fallback: FALLBACK });
+  expect(await down.has("nouveau")).toBe(true);
+});
+
+test("once the database has answered, an unknown address is missing", async () => {
+  const time = clock();
+  const load = vi.fn<() => Promise<string[] | null>>().mockResolvedValueOnce(["boble"]).mockRejectedValue(new Error("down"));
+  const gate = createSlugGate({ load, fallback: FALLBACK, now: time.now });
+  expect(await gate.has("inconnu")).toBe(false);
+  time.advance(120_000);
+  expect(await gate.has("inconnu")).toBe(false);
+
+  // No database at all: the code's list is the whole truth.
+  const none = createSlugGate({ load: async () => null, fallback: FALLBACK });
+  expect(await none.has("inconnu")).toBe(false);
+});
+
+test("an address that cannot be a project's is missing whatever the database says", async () => {
+  const gate = createSlugGate({ load: never, fallback: FALLBACK, timeoutMs: 20, pattern: /^[a-z0-9-]{2,40}$/ });
+  for (const slug of ["Pas_Un_Slug", "a", "x".repeat(41), "a%2Fb", "..", ""]) {
+    expect(await gate.has(slug), slug).toBe(false);
+  }
 });
 
 test("simultaneous misses share one query", async () => {
