@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { projects } from "@/content/projects";
 import { blankProject, toForm } from "@/lib/content/project";
 import type { ProjectStatus } from "@/lib/content/store";
-import { ProjectForm } from "./project-form";
+import { PreviewLink, ProjectForm } from "./project-form";
 
 // The form reaches the server through these; nothing is sent while drawing.
 vi.mock("@/lib/admin/content-actions", () => ({
@@ -84,4 +84,17 @@ test("two forms in one document share no id", () => {
   // Every label and every error note still points at an id that exists.
   const targets = [...html.matchAll(/ (?:for|aria-describedby)="([^"]+)"/g)].map((match) => match[1]);
   expect(targets.filter((target) => !ids.includes(target))).toEqual([]);
+});
+
+test("the preview waits for the draft to be saved, and the site says so itself", () => {
+  const blocked = renderToStaticMarkup(<PreviewLink href="/porte-test-123/projets/boble/apercu" blocked />);
+  expect(blocked).toContain('aria-disabled="true"');
+  expect(blocked).not.toContain("href=");
+  expect(blocked).toMatch(/role="tooltip"[^>]*>Enregistre d&#x27;abord le brouillon</);
+  expect(blocked).not.toMatch(/ title="/);
+
+  const open = renderToStaticMarkup(<PreviewLink href="/porte-test-123/projets/boble/apercu" blocked={false} />);
+  expect(open).toContain('href="/porte-test-123/projets/boble/apercu"');
+  expect(open).toContain('target="_blank"');
+  expect(open).not.toContain("tooltip");
 });

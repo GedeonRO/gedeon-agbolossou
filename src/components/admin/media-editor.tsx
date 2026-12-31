@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Close, Plus } from "@/components/icons";
+import { useRef, useState, type ChangeEvent } from "react";
+import { ArrowDown, ArrowUp, Close, Plus, Upload } from "@/components/icons";
 import type { Shot } from "@/content/projects";
+import { acceptOf, fileProblem } from "@/lib/admin/uploads";
 import { MEDIA_LIMITS, type ProjectMedia } from "@/lib/content/project";
 import type { FieldError } from "@/lib/content/shape";
 import type { Locale } from "@/lib/i18n";
+import { ChoiceGroup } from "./choice-group";
+import { readChosenFile, sendFile, waitingImageName } from "./send-file";
 import { FIELD } from "./shape-editor";
 
 type Video = NonNullable<ProjectMedia["video"]>;
@@ -24,6 +27,10 @@ type Props = {
   uploadUrl: string | null;
   // Put before every id, when the page may hold more than one editor.
   idPrefix?: string;
+  // A file is on its way to the store: the lists keep their order meanwhile.
+  busy?: boolean;
+  // Called with 1 when a file leaves and -1 when it has arrived or failed.
+  onBusy?: (delta: 1 | -1) => void;
 };
 
 const NO_ALT = { fr: "", en: "" };
@@ -115,6 +122,27 @@ function Line({
   );
 }
 
+// How far a file on its way to the store has got.
+function Sending({ percent }: { percent: number }) {
+  return (
+    <span className="flex items-center gap-2 text-sm text-muted">
+      <span
+        role="progressbar"
+        aria-label="Envoi du fichier"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="block h-1.5 w-28 overflow-hidden rounded-full bg-fg/10"
+      >
+        <span className="block h-full rounded-full bg-acid transition-[width] duration-200" style={{ width: `${percent}%` }} />
+      </span>
+      <span className="tabular-nums">{percent} %</span>
+    </span>
+  );
+}
+
+class Unreadable extends Error {}
+
 // One image or one video: its file, its size as read from the file, and its
 // description in both languages.
 function MediaFields({
@@ -124,6 +152,8 @@ function MediaFields({
   errorAt,
   idOf,
   onPatch,
+  uploadUrl,
+  onBusy,
 }: {
   path: string;
   idOf: IdOf;
@@ -132,9 +162,58 @@ function MediaFields({
   errorAt: Errors;
   // `ifSrc`: apply only if the media still has this file.
   onPatch: (patch: Partial<Video>, ifSrc?: string) => void;
+  uploadUrl: string | null;
+  onBusy?: (delta: 1 | -1) => void;
 }) {
   const [reading, setReading] = useState<"idle" | "reading" | "failed">("idle");
+  const [sending, setSending] = useState<{ target: "src" | "poster"; percent: number } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const srcFile = useRef<HTMLInputElement>(null);
+  const posterFile = useRef<HTMLInputElement>(null);
   const preview = kind === "video" ? (media as Video).poster : media.src;
+
+  // Checks the chosen file, reads its size, sends it, then keeps its address.
+  const send = async (file: File, target: "src" | "poster") => {
+    if (!uploadUrl) return;
+    const fileKind = target === "poster" ? "image" : kind;
+    const problem = fileProblem(fileKind, file);
+    if (problem) return setFailure(problem);
+
+    setFailure(null);
+    setSending({ target, percent: 0 });
+    onBusy?.(1);
+    try {
+      const facts = await readChosenFile(file, fileKind);
+      if (!facts) throw new Unreadable();
+      const address = await sendFile(file, fileKind, uploadUrl, (percent) => setSending({ target, percent }));
+      if (target === "poster") {
+        onPatch({ poster: address });
+      } else if (kind === "image") {
+        onPatch({ src: address, width: facts.width, height: facts.height });
+      } else {
+        // The waiting image is the video's first image, sent like any image.
+        // If it cannot be made or sent, the video stays and the image is asked for.
+        let poster = "";
+        if (facts.firstImage) {
+          const image = new File([facts.firstImage], waitingImageName(file.name), { type: "image/jpeg" });
+          if (!fileProblem("image", image)) poster = await sendFile(image, "image", uploadUrl).catch(() => "");
+        }
+        onPatch({ src: address, width: facts.width, height: facts.height, poster });
+      }
+      setReading("idle");
+    } catch (error) {
+      setFailure(error instanceof Unreadable ? "fichier illisible" : "le fichier n'est pas arrivé, réessaie dans un instant");
+    } finally {
+      setSending(null);
+      onBusy?.(-1);
+    }
+  };
+  const choose = (target: "src" | "poster") => (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Emptied so that the same file can be chosen again.
+    event.target.value = "";
+    if (file) void send(file, target);
+  };
 
   const readSize = () => {
     const src = media.src.trim();
@@ -179,18 +258,49 @@ function MediaFields({
                   : "Dimensions inconnues"}
           </p>
           <Problem error={errorAt(path)} />
+          {uploadUrl ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" disabled={sending !== null} onClick={() => srcFile.current?.click()} className={QUIET_BUTTON}>
+                <Upload />
+                {kind === "video" ? "Envoyer une vidéo" : "Envoyer une image"}
+              </button>
+              <input type="file" hidden ref={srcFile} accept={acceptOf(kind)} onChange={choose("src")} />
+              {sending?.target === "src" ? <Sending percent={sending.percent} /> : null}
+            </div>
+          ) : null}
         </div>
 
         {kind === "video" ? (
-          <Line
-            id={idOf(`${path}.poster`)}
-            label="Image d'attente, montrée avant la lecture"
-            value={(media as Video).poster}
-            error={errorAt(`${path}.poster`)}
-            onChange={(poster) => onPatch({ poster })}
-            max={500}
-            placeholder="/projects/nom/demo.jpg"
-          />
+          <div>
+            <Line
+              id={idOf(`${path}.poster`)}
+              label="Image d'attente, montrée avant la lecture"
+              value={(media as Video).poster}
+              error={errorAt(`${path}.poster`)}
+              onChange={(poster) => onPatch({ poster })}
+              max={500}
+              placeholder="/projects/nom/demo.jpg"
+            />
+            {uploadUrl ? (
+              <>
+                <p className="mt-1 text-sm text-muted">L&apos;image d&apos;attente est tirée de la première image de la vidéo.</p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button type="button" disabled={sending !== null} onClick={() => posterFile.current?.click()} className={QUIET_BUTTON}>
+                    <Upload />
+                    Envoyer une autre image d&apos;attente
+                  </button>
+                  <input type="file" hidden ref={posterFile} accept={acceptOf("image")} onChange={choose("poster")} />
+                  {sending?.target === "poster" ? <Sending percent={sending.percent} /> : null}
+                </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        {failure ? (
+          <p role="alert" className="text-sm text-rose">
+            Envoi impossible : {failure}.
+          </p>
         ) : null}
 
         <fieldset>
@@ -214,30 +324,9 @@ function MediaFields({
   );
 }
 
-function Choice({
-  name,
-  value,
-  current,
-  onChoose,
-  children,
-}: {
-  name: string;
-  value: string;
-  current: string;
-  onChoose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex items-start gap-2 text-sm">
-      <input type="radio" name={name} value={value} checked={current === value} onChange={onChoose} className="mt-1 accent-acid" />
-      <span>{children}</span>
-    </label>
-  );
-}
-
 // The images and videos of a project: what the card and the top of the page
 // show, the frame around it, and the screens and previews further down.
-export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" }: Props) {
+export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "", busy = false, onBusy }: Props) {
   const idOf = idsWith(idPrefix);
   const errorAt: Errors = (path, lang = null) => errors.find((each) => each.path === path && each.lang === lang);
 
@@ -291,18 +380,20 @@ export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" 
                   errorAt={errorAt}
                   idOf={idOf}
                   onPatch={patchListed(key, index)}
+                  uploadUrl={uploadUrl}
+                  onBusy={onBusy}
                 />
               </div>
               <div className="flex shrink-0 flex-col">
-                <button type="button" className={ICON_BUTTON} disabled={index === 0} onClick={() => move(key, index, -1)}>
+                <button type="button" className={ICON_BUTTON} disabled={busy || index === 0} onClick={() => move(key, index, -1)}>
                   <ArrowUp />
                   <span className="sr-only">Monter</span>
                 </button>
-                <button type="button" className={ICON_BUTTON} disabled={index === list.length - 1} onClick={() => move(key, index, 1)}>
+                <button type="button" className={ICON_BUTTON} disabled={busy || index === list.length - 1} onClick={() => move(key, index, 1)}>
                   <ArrowDown />
                   <span className="sr-only">Descendre</span>
                 </button>
-                <button type="button" className={ICON_BUTTON} onClick={() => setList(key, list.filter((_, at) => at !== index))}>
+                <button type="button" className={ICON_BUTTON} disabled={busy} onClick={() => setList(key, list.filter((_, at) => at !== index))}>
                   <Close />
                   <span className="sr-only">Retirer</span>
                 </button>
@@ -310,7 +401,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" 
             </li>
           ))}
         </ol>
-        <button type="button" disabled={list.length >= max} onClick={() => setList(key, [...list, EMPTY_SHOT])} className={`mt-3 ${QUIET_BUTTON}`}>
+        <button type="button" disabled={busy || list.length >= max} onClick={() => setList(key, [...list, EMPTY_SHOT])} className={`mt-3 ${QUIET_BUTTON}`}>
           <Plus />
           Ajouter {itemLabel}
         </button>
@@ -333,8 +424,10 @@ export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" 
               errorAt={errorAt}
               idOf={idOf}
               onPatch={patchOne(key)}
+              uploadUrl={uploadUrl}
+              onBusy={onBusy}
             />
-            <button type="button" onClick={() => onChange(without(key))} className={`mt-4 ${QUIET_BUTTON}`}>
+            <button type="button" disabled={busy} onClick={() => onChange(without(key))} className={`mt-4 ${QUIET_BUTTON}`}>
               {remove}
             </button>
           </div>
@@ -361,38 +454,29 @@ export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" 
       )}
       <Problem error={errorAt("media")} />
 
-      <fieldset>
-        <legend className={LEGEND}>Affichage principal</legend>
-        <div className="mt-3 space-y-2">
-          <Choice name={`${idPrefix}media-display`} value="screen" current={value.display} onChoose={() => onChange({ ...value, display: "screen" })}>
-            Écran : la vidéo ou l&apos;image de couverture, dans un cadre
-          </Choice>
-          <Choice name={`${idPrefix}media-display`} value="phones" current={value.display} onChoose={() => onChange({ ...value, display: "phones" })}>
-            Téléphones : au moins trois écrans
-          </Choice>
-        </div>
-      </fieldset>
+      <ChoiceGroup
+        id={idOf("media.display")}
+        legend="Affichage principal"
+        value={value.display}
+        onChange={(display) => onChange({ ...value, display })}
+        options={[
+          { value: "screen", label: "Écran : la vidéo ou l'image de couverture, dans un cadre" },
+          { value: "phones", label: "Téléphones : au moins trois écrans" },
+        ]}
+      />
 
-      <fieldset>
-        <legend className={LEGEND}>Cadre</legend>
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-          <Choice
-            name={`${idPrefix}media-frame`}
-            value="browser"
-            current={value.frame.kind}
-            onChoose={() => onChange({ ...value, frame: { ...value.frame, kind: "browser" } })}
-          >
-            Navigateur
-          </Choice>
-          <Choice
-            name={`${idPrefix}media-frame`}
-            value="window"
-            current={value.frame.kind}
-            onChoose={() => onChange({ ...value, frame: { ...value.frame, kind: "window" } })}
-          >
-            Fenêtre
-          </Choice>
-        </div>
+      <div>
+        <ChoiceGroup
+          id={idOf("media.frame.kind")}
+          legend="Cadre"
+          layout="row"
+          value={value.frame.kind}
+          onChange={(kind) => onChange({ ...value, frame: { ...value.frame, kind } })}
+          options={[
+            { value: "browser", label: "Navigateur" },
+            { value: "window", label: "Fenêtre" },
+          ]}
+        />
         <div className="mt-3 max-w-sm">
           <Line
             id={idOf("media.frame.label")}
@@ -404,7 +488,7 @@ export function MediaEditor({ value, onChange, errors, uploadUrl, idPrefix = "" 
             placeholder="monprojet.com"
           />
         </div>
-      </fieldset>
+      </div>
 
       {single("video", "Vidéo", "Ajouter une vidéo", "Retirer la vidéo")}
       {single("cover", "Image de couverture", "Ajouter une image de couverture", "Retirer l'image de couverture")}

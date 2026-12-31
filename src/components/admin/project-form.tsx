@@ -54,6 +54,27 @@ const QUIET =
 const RISKY = `${QUIET} border-rose/60 text-rose hover:text-rose`;
 const PART_TITLE = "font-display text-xl font-semibold tracking-tight";
 
+// Opens the draft as the site would show it. A draft that was changed has to
+// be saved first: the link then says so itself, on hover or keyboard focus.
+export function PreviewLink({ href, blocked }: { href: string; blocked: boolean }) {
+  const note = useId();
+  if (!blocked) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={QUIET}>
+        Aperçu
+      </a>
+    );
+  }
+  return (
+    <a role="link" aria-disabled="true" aria-describedby={note} tabIndex={0} className="tip-host cursor-not-allowed rounded-lg">
+      <span className={`${QUIET} opacity-40`}>Aperçu</span>
+      <span id={note} role="tooltip" className="tip bottom-full left-0 mb-2">
+        Enregistre d&apos;abord le brouillon
+      </span>
+    </a>
+  );
+}
+
 // A project's draft: its texts in both languages, its media, and what can be
 // done with it. Saving never changes the site; publishing does.
 export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
@@ -74,7 +95,10 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
   const edited = !sameContent(text, saved.text) || !sameContent(media, saved.media);
   const moved = address !== slug;
   const dirty = edited || moved;
-  useLeaveWarning(dirty);
+  // Files on their way to the store: saving waits for their addresses.
+  const [sending, setSending] = useState(0);
+  const busy = sending > 0;
+  useLeaveWarning(dirty || busy);
 
   // The server sent the draft again (after a save, cleaned up): it becomes the
   // reference, and replaces what is on screen unless that is being edited.
@@ -237,6 +261,8 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
               errors={mediaErrors}
               uploadUrl={uploadUrl}
               idPrefix={uid}
+              busy={busy}
+              onBusy={(delta) => setSending((count) => count + delta)}
             />
           </div>
         </section>
@@ -244,19 +270,11 @@ export function ProjectForm({ slug, initial, status, base, uploadUrl }: Props) {
 
       {/* Always within reach on a long form. */}
       <div className="sticky bottom-0 z-10 -mx-4 mt-12 flex flex-wrap items-center gap-3 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <button type="button" onClick={save} disabled={!dirty || pending} className={MAIN}>
+        <button type="button" onClick={save} disabled={!dirty || pending || busy} className={MAIN}>
           Enregistrer le brouillon
         </button>
-        {dirty ? (
-          <span aria-disabled="true" title="Enregistre d'abord le brouillon" className={`${QUIET} cursor-not-allowed opacity-40`}>
-            Aperçu
-          </span>
-        ) : (
-          <a href={previewHref} target="_blank" rel="noreferrer" className={QUIET}>
-            Aperçu
-          </a>
-        )}
-        <button type="button" onClick={publish} disabled={pending || moved || (!status.changed && !edited && status.state !== "draft")} className={QUIET}>
+        <PreviewLink href={previewHref} blocked={dirty} />
+        <button type="button" onClick={publish} disabled={pending || busy || moved || (!status.changed && !edited && status.state !== "draft")} className={QUIET}>
           Publier
         </button>
         <p role="status" className={`text-sm ${notice?.kind === "failed" ? "text-rose" : "text-muted"}`}>

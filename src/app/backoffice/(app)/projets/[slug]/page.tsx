@@ -4,6 +4,7 @@ import { ProjectForm } from "@/components/admin/project-form";
 import { getDb } from "@/db/client";
 import { requireAdmin } from "@/lib/admin/auth";
 import { adminHref } from "@/lib/admin/config";
+import { uploadsEnabled } from "@/lib/admin/uploads";
 import { toForm } from "@/lib/content/project";
 import { findProject, projectStatus } from "@/lib/content/store";
 
@@ -55,7 +56,7 @@ async function Project({ params }: Pick<PageProps<"/backoffice/projets/[slug]">,
       initial={toForm(data.row.draft)}
       status={projectStatus(data.row)}
       base={adminHref()}
-      uploadUrl={null}
+      uploadUrl={uploadsEnabled() ? adminHref("/medias/envoi") : null}
     />
   );
 }
