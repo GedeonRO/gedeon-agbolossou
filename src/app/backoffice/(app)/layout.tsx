@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { LeaveGuard } from "@/components/admin/leave-guard";
 import { Sidebar } from "@/components/admin/sidebar";
 import { logout } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -9,6 +10,7 @@ async function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <Sidebar base={adminHref()} logout={logout} />
+      <LeaveGuard />
       {/* The page makes room for the sidebar, wide or reduced to its icons. */}
       <div className="transition-[padding] duration-200 md:pl-60 nav-collapsed:md:pl-16">
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>

@@ -78,7 +78,7 @@ Dans l'admin, la page « Liens » crée une adresse par personne ou par candidat
 
 **Présentation.** Les textes de l'accueil (référencement, accroche, terminal, chiffres, rubrique Projets, à propos, expertise, stack, contact), rubrique par rubrique, en français et en anglais. « Enregistrer » met en ligne tout de suite. « Revenir au texte d'origine » efface la modification et rend la main au texte du code.
 
-**Images et vidéos.** Avec un stockage Vercel Blob relié au projet, chaque média s'envoie depuis l'ordinateur : JPEG, PNG, WebP ou AVIF jusqu'à 8 Mo, MP4 ou WebM jusqu'à 50 Mo. Le fichier part du navigateur vers le stockage, avec une autorisation que l'admin donne pour ce seul fichier. L'image d'attente d'une vidéo est tirée de sa première image, et se remplace. Sans stockage, l'envoi est désactivé et on indique l'adresse d'un fichier du site (`/projects/...`).
+**Images et vidéos.** Avec un stockage Vercel Blob **public** relié au projet, chaque média s'envoie depuis l'ordinateur : JPEG, PNG, WebP ou AVIF jusqu'à 8 Mo, MP4 ou WebM jusqu'à 50 Mo. Le fichier part du navigateur vers le stockage, avec une autorisation que l'admin donne pour ce fichier : son emplacement, son format, sa taille, valable une heure. L'image d'attente d'une vidéo est tirée de sa première image, et se remplace. Sans stockage, l'envoi est désactivé et on indique l'adresse d'un fichier du site (`/projects/...`).
 
 Une page publiée est gardée en cache : une publication, un masquage ou un texte enregistré la renouvelle aussitôt.
 
@@ -92,7 +92,8 @@ Une page publiée est gardée en cache : une publication, un masquage ou un text
 | `ADMIN_PATH` | Adresse de l'admin, sans barre oblique | 6 à 64 caractères : minuscules, chiffres, tirets |
 | `ADMIN_PASSWORD` | Mot de passe de l'admin | Long, et utilisé nulle part ailleurs |
 | `APP_SECRET` | Signe la session et l'empreinte des visiteurs | 32 caractères aléatoires au moins (`openssl rand -hex 32`) |
-| `BLOB_READ_WRITE_TOKEN` | Clé du stockage des images et vidéos | Ajoutée par Vercel quand un stockage Blob est relié au projet (Storage → Blob). Facultative : sans elle, l'envoi de fichiers est désactivé |
+| `BLOB_READ_WRITE_TOKEN` | Clé du stockage des images et vidéos | Ajoutée par Vercel quand un stockage Blob **public** est relié au projet (Storage → Blob). Facultative : sans elle, l'envoi de fichiers est désactivé |
+| `BLOB_PUBLIC_HOST` | Hôte du stockage, par exemple `abc123.public.blob.vercel-storage.com` | Facultative. Le site n'affiche que les fichiers de ton stockage, dont il déduit l'hôte de `BLOB_STORE_ID` ou de la clé ci-dessus. À définir seulement si, après un envoi, l'enregistrement répond « Adresse de fichier non reconnue » : copie alors l'hôte de l'adresse du fichier envoyé, puis redéploie |
 
 Changer `ADMIN_PASSWORD` ou `APP_SECRET` déconnecte l'admin. Changer `APP_SECRET` fait aussi recompter comme nouveaux les visiteurs du jour.
 
@@ -143,7 +144,7 @@ vercel.json                région des fonctions (Francfort, comme la base)
 - [ ] Ajouter une vidéo de Cadence (pour l'instant, seulement des captures)
 - [ ] Définir `NEXT_PUBLIC_SITE_URL` (ex. `https://gedeon.dev`). Sur Vercel, le domaine de production est utilisé par défaut.
 - [ ] Admin et suivi : relier une base Neon au projet (région Francfort), définir `ADMIN_PATH`, `ADMIN_PASSWORD` et `APP_SECRET` dans Vercel, puis lancer `pnpm db:migrate` sur la base de production.
-- [ ] Contenu depuis l'admin : relancer `pnpm db:migrate` sur la base de production **avant** de déployer (deux tables de plus), relier un stockage Blob au projet pour l'envoi de fichiers, puis, une fois en ligne, ouvrir « Projets » et cliquer « Importer les projets du site ».
+- [ ] Contenu depuis l'admin : relancer `pnpm db:migrate` sur la base de production **avant** de déployer (deux tables de plus), relier un stockage Blob **public** au projet pour l'envoi de fichiers (puis redéployer : l'hôte du stockage est lu au build), puis, une fois en ligne, ouvrir « Projets » et cliquer « Importer les projets du site ».
 
 ## Déploiement
 

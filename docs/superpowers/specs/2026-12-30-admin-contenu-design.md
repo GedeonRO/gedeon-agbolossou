@@ -386,6 +386,15 @@ quand le stockage est relié au projet.
   largeur du site.
 - Moi : l'autorisation d'envoi vérifie aussi la destination du fichier, pas
   seulement son type.
+- Après la relecture finale : une adresse de média ne porte ni `?` ni `#` ;
+  le site n'affiche que les fichiers du stockage relié (plus « n'importe quel
+  stockage Blob ») ; tant que la base n'a jamais répondu sur un serveur qui
+  démarre, une adresse de projet inconnue est laissée à la page, qui répond
+  elle-même « introuvable » ; l'année du pied de page est gardée un jour, ce
+  qui ramène la relecture de la base à environ une fois par jour et par page
+  (et non « au plus tous les trente jours », vrai seulement sur un serveur qui
+  garde sa mémoire) ; un lien de l'admin suivi avec du texte non enregistré
+  pose d'abord la question.
 
 ## 8. Laissé au constructeur
 
@@ -403,7 +412,7 @@ quand le stockage est relié au projet.
 
 ## 9. Mise en place par Gédéon (à la main, dans Vercel)
 
-1. Projet → Storage → créer un stockage **Blob**, relié au projet. Vercel
+1. Projet → Storage → créer un stockage **Blob public**, relié au projet. Vercel
    ajoute `BLOB_READ_WRITE_TOKEN`.
 2. Copier cette valeur dans `.env.local` pour envoyer des fichiers en local.
    Tant que ce n'est pas fait, l'envoi est désactivé et seul le chemin d'un

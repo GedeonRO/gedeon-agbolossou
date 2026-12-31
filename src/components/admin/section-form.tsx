@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { ChevronDown } from "@/components/icons";
 import { resetSectionAction, saveSectionAction } from "@/lib/admin/content-actions";
 import type { SectionKey } from "@/lib/content/sections";
 import type { FieldError, ObjectShape, Pair } from "@/lib/content/shape";
+import { useLeaveWarning } from "./leave-guard";
 import { ShapeEditor } from "./shape-editor";
 
 type Props = {
@@ -21,16 +22,6 @@ type Props = {
 type Notice = { kind: "done" | "failed"; text: string } | null;
 
 const same = (a: Pair, b: Pair) => JSON.stringify(a) === JSON.stringify(b);
-
-// Asks before the page is left with texts that were not saved.
-export function useLeaveWarning(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [active]);
-}
 
 // One part of the home page: its texts in both languages, saved together and
 // online at once.

@@ -22,7 +22,7 @@ import type { FieldError } from "@/lib/content/shape";
 import type { ProjectStatus } from "@/lib/content/store";
 import { MediaEditor } from "./media-editor";
 import { StatusMark, statusLabel } from "./project-list";
-import { useLeaveWarning } from "./section-form";
+import { useLeaveWarning } from "./leave-guard";
 import { FIELD, ShapeEditor } from "./shape-editor";
 
 type Props = {
