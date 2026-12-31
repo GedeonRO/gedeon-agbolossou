@@ -1,7 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { projects } from "@/content/projects";
+import { getDb } from "@/db/client";
 import { ADMIN_SEGMENT, adminPath } from "@/lib/admin/config";
 import { SESSION_COOKIE, sessionKey, verifySessionToken } from "@/lib/admin/session";
+import { createSlugGate } from "@/lib/content/slug-gate";
+import { onlineSlugs } from "@/lib/content/store";
 import {
   defaultLocale,
   hasLocale,
@@ -27,10 +30,21 @@ function preferredLocale(request: NextRequest): Locale {
   return match ? (match.lang as Locale) : defaultLocale;
 }
 
+// Which project pages exist. Projects are published from the admin, so the
+// list comes from the database, kept in memory and renewed in the background;
+// without a database, or before anything is imported, it is the code's.
+const caseStudies = createSlugGate({
+  load: async () => {
+    const db = getDb();
+    return db ? onlineSlugs(db) : null;
+  },
+  fallback: projects.map((project) => project.slug),
+});
+
 // The admin's sign-in page, under the secret path.
 const SIGN_IN = "connexion";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: Pick<NextFetchEvent, "waitUntil">) {
   const { pathname } = request.nextUrl;
   const [, first = "", ...rest] = pathname.split("/");
 
@@ -70,7 +84,7 @@ export function proxy(request: NextRequest) {
   // Unknown case studies would otherwise stream with a 200 status (the page is
   // partially prerendered), so send them to the catch-all, which answers 404.
   const caseStudy = pathname.match(/^\/(fr|en)\/work\/([^/]+)\/?$/);
-  if (caseStudy && !projects.some((project) => project.slug === caseStudy[2])) {
+  if (caseStudy && !(await caseStudies.has(caseStudy[2], (work) => event?.waitUntil(work)))) {
     request.nextUrl.pathname = `/${caseStudy[1]}/not-found`;
     return NextResponse.rewrite(request.nextUrl);
   }

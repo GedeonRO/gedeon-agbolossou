@@ -105,3 +105,16 @@ test("a detail named like a built-in property is shown as it came", () => {
     expect(pageLabel("project", word)).toBe(word);
   }
 });
+
+test("names from the database win, then the code's, then the address", () => {
+  const names = new Map([
+    ["boble", "Boble 2"],
+    ["nouveau", "Nouveau projet"],
+  ]);
+  expect(pageLabel("project", "boble", names)).toBe("Boble 2");
+  expect(pageLabel("project", "nouveau", names)).toBe("Nouveau projet");
+  expect(pageLabel("project", "kory", names)).toBe("Kory");
+  expect(pageLabel("project", "disparu", names)).toBe("disparu");
+  expect(eventLabel("project_open", { slug: "nouveau" }, names)).toBe("Projet Nouveau projet");
+  expect(eventLabel("project_link", { slug: "nouveau", label: "site" }, names)).toBe("Lien Nouveau projet : site");
+});

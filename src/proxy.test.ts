@@ -22,48 +22,48 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-test("the secret path reaches the admin when signed in", () => {
-  const response = run("/porte-test-123/visites?p=7d", signedIn())!;
+test("the secret path reaches the admin when signed in", async () => {
+  const response = (await run("/porte-test-123/visites?p=7d", signedIn()))!;
   expect(isRewrite(response)).toBe(true);
   expect(getRewrittenUrl(response)).toBe("https://gedeon.example/backoffice/visites?p=7d");
   expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   expect(response.headers.get("cache-control")).toBe("private, no-store");
-  expect(getRewrittenUrl(run("/porte-test-123", signedIn())!)).toBe("https://gedeon.example/backoffice");
+  expect(getRewrittenUrl((await run("/porte-test-123", signedIn()))!)).toBe("https://gedeon.example/backoffice");
 });
 
-test("the sign-in page is served without a session", () => {
-  const response = run("/porte-test-123/connexion")!;
+test("the sign-in page is served without a session", async () => {
+  const response = (await run("/porte-test-123/connexion"))!;
   expect(getRewrittenUrl(response)).toBe("https://gedeon.example/backoffice/connexion");
   expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
 });
 
 // The pages behind never send anyone to the sign-in page themselves: only a
 // request that arrived on the secret path may learn where it is.
-test("without a valid session the secret path leads to the sign-in page", () => {
-  const response = run("/porte-test-123/visites?p=7d")!;
+test("without a valid session the secret path leads to the sign-in page", async () => {
+  const response = (await run("/porte-test-123/visites?p=7d"))!;
   expect(getRedirectUrl(response)).toBe("https://gedeon.example/porte-test-123/connexion");
   expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   expect(response.headers.get("cache-control")).toBe("private, no-store");
 
   const login = "https://gedeon.example/porte-test-123/connexion";
-  expect(getRedirectUrl(run("/porte-test-123")!)).toBe(login);
-  expect(getRedirectUrl(run("/porte-test-123/liens", { cookie: `${SESSION_COOKIE}=9999999999.forged` })!)).toBe(login);
+  expect(getRedirectUrl((await run("/porte-test-123"))!)).toBe(login);
+  expect(getRedirectUrl((await run("/porte-test-123/liens", { cookie: `${SESSION_COOKIE}=9999999999.forged` }))!)).toBe(login);
   const expired = signedIn(new Date(Date.now() - 31 * 24 * 60 * 60 * 1000));
-  expect(getRedirectUrl(run("/porte-test-123/visites/abc", expired)!)).toBe(login);
+  expect(getRedirectUrl((await run("/porte-test-123/visites/abc", expired))!)).toBe(login);
   // A deeper path that merely starts like the sign-in page is not the sign-in page.
-  expect(getRedirectUrl(run("/porte-test-123/connexion/autre")!)).toBe(login);
+  expect(getRedirectUrl((await run("/porte-test-123/connexion/autre"))!)).toBe(login);
 });
 
-test("the internal path answers like a missing page", () => {
+test("the internal path answers like a missing page", async () => {
   for (const path of ["/backoffice", "/backoffice/visites", "/backoffice/connexion"])
-    expect(getRewrittenUrl(run(path)!)).toBe("https://gedeon.example/fr/not-found");
+    expect(getRewrittenUrl((await run(path))!)).toBe("https://gedeon.example/fr/not-found");
   // Signed in or not: the internal path is not an address of the site.
-  expect(getRewrittenUrl(run("/backoffice/visites", signedIn())!)).toBe("https://gedeon.example/fr/not-found");
+  expect(getRewrittenUrl((await run("/backoffice/visites", signedIn()))!)).toBe("https://gedeon.example/fr/not-found");
 });
 
 // Paths with a dot skip the proxy on the rest of the site (they are files).
 // Under the internal folder they would reach the admin pages directly.
-test("the internal path stays closed for paths with a dot and for data requests", () => {
+test("the internal path stays closed for paths with a dot and for data requests", async () => {
   const paths = [
     "/backoffice/visites/a.b",
     "/backoffice/visites/a.b.rsc",
@@ -74,32 +74,32 @@ test("the internal path stays closed for paths with a dot and for data requests"
   ];
   for (const path of paths) {
     expect(unstable_doesMiddlewareMatch({ config, url: path }), path).toBe(true);
-    expect(getRewrittenUrl(run(path)!), path).toBe("https://gedeon.example/fr/not-found");
+    expect(getRewrittenUrl((await run(path))!), path).toBe("https://gedeon.example/fr/not-found");
   }
   // Files of the public site still skip the proxy.
   expect(unstable_doesMiddlewareMatch({ config, url: "/cv/gedeon.pdf" })).toBe(false);
   expect(unstable_doesMiddlewareMatch({ config, url: "/projects/boble/cover.jpg" })).toBe(false);
 });
 
-test("without a configured path the admin does not exist", () => {
+test("without a configured path the admin does not exist", async () => {
   vi.stubEnv("ADMIN_PATH", "");
-  expect(getRedirectUrl(run("/porte-test-123")!)).toBe("https://gedeon.example/fr/porte-test-123");
-  expect(getRewrittenUrl(run("/backoffice")!)).toBe("https://gedeon.example/fr/not-found");
+  expect(getRedirectUrl((await run("/porte-test-123"))!)).toBe("https://gedeon.example/fr/porte-test-123");
+  expect(getRewrittenUrl((await run("/backoffice"))!)).toBe("https://gedeon.example/fr/not-found");
 });
 
-test("a personalized link survives the language redirect", () => {
-  expect(getRedirectUrl(run("/?ref=acme", { "accept-language": "en-US,en;q=0.9" })!)).toBe(
+test("a personalized link survives the language redirect", async () => {
+  expect(getRedirectUrl((await run("/?ref=acme", { "accept-language": "en-US,en;q=0.9" }))!)).toBe(
     "https://gedeon.example/en?ref=acme",
   );
-  expect(getRedirectUrl(run("/?ref=acme&utm_source=cv")!)).toBe("https://gedeon.example/fr?ref=acme&utm_source=cv");
+  expect(getRedirectUrl((await run("/?ref=acme&utm_source=cv"))!)).toBe("https://gedeon.example/fr?ref=acme&utm_source=cv");
 });
 
-test("existing behaviour is unchanged", () => {
-  expect(getRewrittenUrl(run("/fr/work/inconnu")!)).toBe("https://gedeon.example/fr/not-found");
-  expect(run("/fr/work/boble")).toBeUndefined();
+test("existing behaviour is unchanged", async () => {
+  expect(getRewrittenUrl((await run("/fr/work/inconnu"))!)).toBe("https://gedeon.example/fr/not-found");
+  expect(await run("/fr/work/boble")).toBeUndefined();
 });
 
-test("the proxy sees admin paths and skips the journal", () => {
+test("the proxy sees admin paths and skips the journal", async () => {
   expect(unstable_doesMiddlewareMatch({ config, url: "/porte-test-123/visites" })).toBe(true);
   expect(unstable_doesMiddlewareMatch({ config, url: "/backoffice" })).toBe(true);
   expect(unstable_doesMiddlewareMatch({ config, url: "/api/journal" })).toBe(false);

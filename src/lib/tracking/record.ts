@@ -1,7 +1,9 @@
 import { and, asc, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { events, type NewVisit, pageviews, visits } from "@/db/schema";
-import { classifyPath } from "./page";
+import { projects as codeProjects } from "@/content/projects";
+import { onlineSlugs } from "@/lib/content/store";
+import { classifyPath, projectSlugOf } from "./page";
 import type { TrackMessage } from "./protocol";
 import { classifySource, DIRECT_SOURCE } from "./source";
 import type { Device } from "./user-agent";
@@ -114,7 +116,7 @@ async function visitForNewPage(tx: Tx, input: RecordInput): Promise<string | nul
       startedAt: now,
       lastSeenAt: now,
       landingPath: message.page.path,
-      lang: classifyPath(message.page.path).lang,
+      lang: classifyPath(message.page.path, () => false).lang,
       ...(await provenanceOf(tx, decision.inheritFrom, input)),
       ...input.geo,
       ...input.agent,
@@ -155,6 +157,19 @@ async function adoptLateArrival(tx: Tx, visitId: string, input: RecordInput): Pr
 
 // Writes one message from the browser: its page view, its events, and the
 // visit they belong to.
+// The addresses of the projects online: the database's once projects were
+// imported, the code's before. Read inside a savepoint, so that a database
+// that cannot answer (the table missing, say) does not undo the visit being
+// recorded around it.
+async function onlineProjectSlugs(tx: Tx): Promise<string[]> {
+  const fromCode = () => codeProjects.map((project) => project.slug);
+  try {
+    return (await tx.transaction((inner) => onlineSlugs(inner))) ?? fromCode();
+  } catch {
+    return fromCode();
+  }
+}
+
 export async function recordMessage(db: Db, input: RecordInput): Promise<void> {
   const { now, visitorHash, message } = input;
 
@@ -188,7 +203,8 @@ export async function recordMessage(db: Db, input: RecordInput): Promise<void> {
       if (!found) return;
       visitId = found;
       pageStartedAt = now;
-      const { kind, projectSlug } = classifyPath(message.page.path);
+      const online = projectSlugOf(message.page.path) ? await onlineProjectSlugs(tx) : [];
+      const { kind, projectSlug } = classifyPath(message.page.path, (slug) => online.includes(slug));
       await tx.insert(pageviews).values({
         id: message.page.id,
         visitId,

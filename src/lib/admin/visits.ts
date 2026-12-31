@@ -3,7 +3,8 @@ import type { Db } from "@/db/client";
 import { events, links, pageviews, visits } from "@/db/schema";
 import { EVENT_NAMES } from "@/lib/tracking/protocol";
 import type { Device } from "@/lib/tracking/user-agent";
-import { eventLabel, pageLabel } from "./labels";
+import { projectNames } from "@/lib/content/store";
+import { eventLabel, pageLabel, type ProjectNames } from "./labels";
 import type { PeriodRange } from "./period";
 
 export type VisitSummary = {
@@ -45,6 +46,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Journey = { durationMs: number; timeline: TimelineItem[]; steps: string[] };
 
+// The names of the projects for the labels. The visits are still shown when
+// the projects cannot be read: their addresses stand in for the names.
+export function knownProjectNames(db: Db): Promise<ProjectNames> {
+  return projectNames(db).catch(() => new Map<string, string>());
+}
+
 // Everything that happened in the given visits, in order.
 async function loadJourneys(db: Db, visitIds: string[]): Promise<Map<string, Journey>> {
   const journeys = new Map<string, Journey>(
@@ -52,9 +59,10 @@ async function loadJourneys(db: Db, visitIds: string[]): Promise<Map<string, Jou
   );
   if (visitIds.length === 0) return journeys;
 
-  const [pages, clicks] = await Promise.all([
+  const [pages, clicks, names] = await Promise.all([
     db.select().from(pageviews).where(inArray(pageviews.visitId, visitIds)).orderBy(asc(pageviews.startedAt)),
     db.select().from(events).where(inArray(events.visitId, visitIds)).orderBy(asc(events.at)),
+    knownProjectNames(db),
   ]);
 
   // Section views are kept apart from the journey's steps: they are scrolling, not decisions.
@@ -66,7 +74,7 @@ async function loadJourneys(db: Db, visitIds: string[]): Promise<Map<string, Jou
     const item: TimelineItem = {
       kind: "page",
       at: page.startedAt,
-      label: pageLabel(page.kind, page.projectSlug),
+      label: pageLabel(page.kind, page.projectSlug, names),
       path: page.path,
       durationMs: page.durationMs,
     };
@@ -79,7 +87,7 @@ async function loadJourneys(db: Db, visitIds: string[]): Promise<Map<string, Jou
     const journey = journeys.get(click.visitId);
     const name = EVENT_NAMES.find((known) => known === click.name);
     if (!journey || !name) continue;
-    const item: TimelineItem = { kind: "event", at: click.at, label: eventLabel(name, click.props) };
+    const item: TimelineItem = { kind: "event", at: click.at, label: eventLabel(name, click.props, names) };
     journey.timeline.push(item);
     if (name !== "section_view") stepItems.get(click.visitId)?.push(item);
   }

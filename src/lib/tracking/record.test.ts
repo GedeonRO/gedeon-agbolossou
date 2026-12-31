@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
+import { projects as siteProjects } from "@/content/projects";
+import { createProject, importProjects, publishProject, saveDraft, setHidden } from "@/lib/content/store";
+import { toForm } from "@/lib/content/project";
 import type { Db } from "@/db/client";
 import { events, pageviews, visits } from "@/db/schema";
 import { createTestDb } from "@/db/testing";
@@ -219,4 +223,47 @@ test("a visitor over the page view cap is ignored", async () => {
   );
   await send(db, { now: at(1), message: { page: { id: id(99), path: "/fr" }, arrival: null } });
   expect((await db.select().from(pageviews)).some((page) => page.id === id(99))).toBe(false);
+});
+
+const pageKind = async (db: Db) => {
+  const [page] = await db.select({ kind: pageviews.kind, projectSlug: pageviews.projectSlug }).from(pageviews);
+  return page;
+};
+
+test("a visit to a project created in the admin is recorded as a project page", async () => {
+  const db = await createTestDb();
+  await importProjects(db, siteProjects);
+  await createProject(db, { name: "Nouveau", slug: "nouveau" });
+  await saveDraft(db, "nouveau", toForm(siteProjects[0]));
+  await publishProject(db, "nouveau", at(0));
+
+  await send(db, { message: { page: { id: id(10), path: "/fr/work/nouveau" } } });
+
+  expect(await pageKind(db)).toEqual({ kind: "project", projectSlug: "nouveau" });
+});
+
+test("a hidden project's address is not a project page", async () => {
+  const db = await createTestDb();
+  await importProjects(db, siteProjects);
+  await setHidden(db, "kory", true);
+
+  await send(db, { message: { page: { id: id(10), path: "/fr/work/kory" } } });
+
+  expect(await pageKind(db)).toEqual({ kind: "other", projectSlug: null });
+});
+
+test("before the import the code's projects count", async () => {
+  const db = await createTestDb();
+  await send(db, { message: { page: { id: id(10), path: "/en/work/kory" } } });
+  expect(await pageKind(db)).toEqual({ kind: "project", projectSlug: "kory" });
+});
+
+test("a visit is still recorded when the projects table cannot be read", async () => {
+  const db = await createTestDb();
+  await db.execute(sql`drop table projects`);
+
+  await send(db, { message: { page: { id: id(10), path: "/fr/work/boble" } } });
+
+  expect(await pageKind(db)).toEqual({ kind: "project", projectSlug: "boble" });
+  expect(await db.select().from(visits)).toHaveLength(1);
 });

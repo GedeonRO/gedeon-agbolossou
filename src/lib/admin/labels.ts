@@ -21,11 +21,17 @@ const NETWORK_LABELS = new Map([
   ["x", "X"],
 ]);
 
-const projectName = (slug: string | null | undefined) => (slug ? (getProject(slug)?.name ?? slug) : null);
+// Address -> name of the projects the database knows, hidden ones included.
+export type ProjectNames = ReadonlyMap<string, string>;
 
-export function pageLabel(kind: PageKind, projectSlug: string | null): string {
+// The database's name first (a project may exist only there), then the code's,
+// then the address itself.
+const projectName = (slug: string | null | undefined, names?: ProjectNames) =>
+  slug ? (names?.get(slug) ?? getProject(slug)?.name ?? slug) : null;
+
+export function pageLabel(kind: PageKind, projectSlug: string | null, names?: ProjectNames): string {
   if (kind === "home") return "Accueil";
-  if (kind === "project") return projectName(projectSlug) ?? "Projet";
+  if (kind === "project") return projectName(projectSlug, names) ?? "Projet";
   return "Autre page";
 }
 
@@ -33,7 +39,7 @@ export function sectionLabel(section: string): string {
   return SECTION_LABELS.get(section) ?? section;
 }
 
-export function eventLabel(name: EventName, props: Record<string, string>): string {
+export function eventLabel(name: EventName, props: Record<string, string>, names?: ProjectNames): string {
   const withDetail = (label: string, detail: string | null | undefined) => (detail ? `${label} ${detail}` : label);
   switch (name) {
     case "cv_download":
@@ -45,9 +51,9 @@ export function eventLabel(name: EventName, props: Record<string, string>): stri
     case "social_click":
       return props.network ? (NETWORK_LABELS.get(props.network) ?? props.network) : "Réseau social";
     case "project_open":
-      return withDetail("Projet", projectName(props.slug));
+      return withDetail("Projet", projectName(props.slug, names));
     case "project_link": {
-      const label = withDetail("Lien", projectName(props.slug));
+      const label = withDetail("Lien", projectName(props.slug, names));
       return props.label ? `${label} : ${props.label}` : label;
     }
     case "lang_switch":

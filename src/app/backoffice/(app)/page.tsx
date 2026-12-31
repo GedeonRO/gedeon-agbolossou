@@ -11,7 +11,7 @@ import { adminHref } from "@/lib/admin/config";
 import { countryName, deviceLabel, eventLabel, languageName, pageLabel, sectionLabel } from "@/lib/admin/labels";
 import { parsePeriod, periodRange } from "@/lib/admin/period";
 import { type Count, detailKey, getOverview } from "@/lib/admin/stats";
-import { listVisits } from "@/lib/admin/visits";
+import { knownProjectNames, listVisits } from "@/lib/admin/visits";
 
 // Waits for the session check on the server; see the note in backoffice/layout.tsx.
 export const instant = false;
@@ -27,11 +27,12 @@ async function loadOverview(period: ReturnType<typeof parsePeriod>) {
   const now = new Date();
   const range = periodRange(period, now);
   try {
-    const [overview, recent] = await Promise.all([
+    const [overview, recent, names] = await Promise.all([
       getOverview(db, range),
       listVisits(db, { range, limit: RECENT_VISITS, offset: 0 }),
+      knownProjectNames(db),
     ]);
-    return { status: "ready" as const, now, range, overview, recent };
+    return { status: "ready" as const, now, range, overview, recent, names };
   } catch (error) {
     console.error("overview", error);
     return { status: "unreachable" as const };
@@ -64,7 +65,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/backoffice">, "search
     );
   }
 
-  const { overview, recent, range, now } = data;
+  const { overview, recent, range, now, names } = data;
   return (
     <>
       {header}
@@ -77,7 +78,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/backoffice">, "search
           <BarList
             title="Projets vus"
             items={overview.projects.map((project) => ({
-              label: pageLabel("project", project.slug),
+              label: pageLabel("project", project.slug, names),
               value: project.visits,
             }))}
           />
@@ -95,7 +96,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/backoffice">, "search
             items={overview.clicks.map((click) => {
               const key = detailKey(click.name);
               return {
-                label: eventLabel(click.name, key && click.detail ? { [key]: click.detail } : {}),
+                label: eventLabel(click.name, key && click.detail ? { [key]: click.detail } : {}, names),
                 value: click.count,
               };
             })}
