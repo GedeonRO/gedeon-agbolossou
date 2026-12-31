@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { projects } from "@/content/projects";
 import {
   blankProject,
@@ -99,11 +99,32 @@ test("media addresses outside the site and the store are refused", () => {
       { path: "media.cover.src", lang: null, message: "Adresse de fichier non reconnue" },
     ]);
   }
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC_not-a-real-key");
   for (const src of ["/projects/a/b.jpg", "https://abc.public.blob.vercel-storage.com/x-1.jpg"]) {
     expect(isMediaSrc(src), src).toBe(true);
   }
   expect(isMediaSrc("https://public.blob.vercel-storage.com.evil.example/x.jpg")).toBe(false);
   expect(isMediaSrc("http://abc.public.blob.vercel-storage.com/x.jpg")).toBe(false);
+  // Only the owner's store, never someone else's.
+  expect(isMediaSrc("https://other.public.blob.vercel-storage.com/x.jpg")).toBe(false);
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+  expect(isMediaSrc("https://abc.public.blob.vercel-storage.com/x-1.jpg")).toBe(false);
+  vi.unstubAllEnvs();
+});
+
+// The site's image component refuses an address with a query string and
+// stops the whole page: such an address must never be stored.
+test("a media address carries no query string and no fragment", () => {
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC_not-a-real-key");
+  for (const src of ["/projects/a/b.jpg?v=2", "/projects/a/b.jpg#top", "https://abc.public.blob.vercel-storage.com/x.jpg?download=1", "https://abc.public.blob.vercel-storage.com/x.jpg#a"]) {
+    expect(isMediaSrc(src), src).toBe(false);
+  }
+  const form = formOf("boble");
+  if (form.media.video) form.media.video.poster += "?v=2";
+  expect(errorsOf(form, "strict")).toEqual([
+    { path: "media.video.poster", lang: null, message: "Adresse de fichier non reconnue" },
+  ]);
+  vi.unstubAllEnvs();
 });
 
 test("sizes must be whole positive numbers", () => {

@@ -5,6 +5,7 @@
 import type { Project, Shot } from "@/content/projects";
 import type { Locale, Localized } from "@/lib/i18n";
 import { cleanText, parsePair, type FieldError, type ListShape, type Mode, type ObjectShape, type Pair, type Shape, type TextShape } from "./shape";
+import { blobHost } from "./blob-host";
 
 export type ProjectContent = Omit<Project, "slug">;
 export type ProjectMedia = Project["media"];
@@ -25,7 +26,6 @@ export const MEDIA_LIMITS = {
 const MAX_SIDE = 20_000;
 const MAX_ALT = 200;
 const MAX_FRAME_LABEL = 60;
-const BLOB_HOST = ".public.blob.vercel-storage.com";
 
 const text = (label: string, max: number, extra: Partial<TextShape> = {}): TextShape => ({ type: "text", label, max, ...extra });
 const once = (label: string, max: number, extra: Partial<TextShape> = {}) => text(label, max, { shared: true, ...extra });
@@ -60,13 +60,17 @@ export const PROJECT_SHAPE: ObjectShape = object({
   links: list("Liens", "un lien", 0, 4, object({ label: once("Libellé", 60), href: once("Adresse", 300, { format: "url" }) })),
 });
 
-// A file of the site ("/projects/x/cover.jpg") or a file of the store the
-// admin uploads to. Nothing else may be shown as a project's image or video.
+// A file of the site ("/projects/x/cover.jpg") or a file of the owner's
+// store, where the admin uploads. Nothing else may be shown as a project's
+// image or video. No query string and no fragment: the site's image component
+// refuses them and would stop the whole page.
 export function isMediaSrc(value: string): boolean {
+  if (/[?#]/.test(value)) return false;
   if (/^\/[^/\\\s][^\\\s]*$/.test(value)) return true;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname.endsWith(BLOB_HOST) && !url.username && !url.password;
+    const host = blobHost();
+    return url.protocol === "https:" && host !== null && url.hostname === host && !url.port && !url.username && !url.password;
   } catch {
     return false;
   }
