@@ -18,6 +18,10 @@ pnpm test         # tests, sans réseau ni base à installer
 
 ## Modifier le contenu
 
+Deux façons. Depuis l'admin, sans toucher au code : les pages « Projets » et « Présentation », décrites [plus bas](#gérer-le-contenu-depuis-ladmin). Ou dans le code, comme ci-dessous.
+
+Le contenu du code est celui du site tant que rien n'a été importé ou modifié dans l'admin, et celui sur lequel le site retombe si la base est absente ou injoignable. Une fois les projets importés dans l'admin, c'est l'admin qui fait foi pour eux : une modification de `projects.ts` ne se voit plus sur le site.
+
 Tout le texte est dans `src/content/`, rien n'est écrit en dur dans les composants.
 
 | Fichier | Contenu |
@@ -50,7 +54,9 @@ Pour chaque visite : les pages vues et le temps passé sur chacune, les sections
 
 ### L'admin
 
-Trois pages : la vue d'ensemble (visiteurs, visites, pages vues, temps moyen, CV téléchargés, provenance, projets vus, pays, appareils…), la liste des visites avec le parcours de chacune, et les liens personnalisés.
+Cinq pages, dans une barre latérale qui se réduit à ses icônes : la vue d'ensemble (visiteurs, visites, pages vues, temps moyen, CV téléchargés, provenance, projets vus, pays, appareils…), la liste des visites avec le parcours de chacune, les liens personnalisés, les projets et les textes de présentation. Un bouton passe du thème sombre au thème clair ; ce choix et l'état de la barre sont gardés dans le navigateur.
+
+Tous les contrôles de l'admin sont dessinés par le site : pas de liste déroulante, de bouton radio, de volet, d'infobulle ni de bulle de validation du navigateur. Un test (`src/components/native-controls.test.ts`) refuse leur retour.
 
 Les heures et les jours affichés sont en temps universel (UTC), pas à l'heure de Paris : « aujourd'hui » commence à minuit UTC, et un visiteur est recompté comme nouveau à cette heure-là.
 
@@ -59,6 +65,22 @@ Son adresse n'est pas `/admin` : c'est la valeur de la variable `ADMIN_PATH`. **
 ### Liens personnalisés
 
 Dans l'admin, la page « Liens » crée une adresse par personne ou par candidature, par exemple `https://ton-site/?ref=acme`. Les visites venues par ce lien apparaissent sous son nom. Un lien archivé garde ses visites, et son code ne peut plus resservir.
+
+### Gérer le contenu depuis l'admin
+
+**Projets.** La première fois, le bouton « Importer les projets du site » copie dans la base les projets de `projects.ts` ; le site ne change pas. Ensuite, chaque projet a un brouillon et une version en ligne :
+
+- « Enregistrer le brouillon » ne change rien sur le site. « Aperçu » montre le brouillon tel que le site l'afficherait, en français et en anglais.
+- « Publier » met le brouillon en ligne, s'il est complet dans les deux langues. Sinon le formulaire liste ce qui manque, avec un lien vers chaque champ.
+- « Masquer » retire un projet du site sans rien effacer ; « Remettre en ligne » le rétablit. Seul un brouillon jamais publié se supprime.
+- L'adresse d'un projet (`/work/<adresse>`) se choisit à la création et ne change plus après la première publication : des liens et des visites la portent.
+- L'ordre de la liste est celui du site.
+
+**Présentation.** Les textes de l'accueil (référencement, accroche, terminal, chiffres, rubrique Projets, à propos, expertise, stack, contact), rubrique par rubrique, en français et en anglais. « Enregistrer » met en ligne tout de suite. « Revenir au texte d'origine » efface la modification et rend la main au texte du code.
+
+**Images et vidéos.** Avec un stockage Vercel Blob relié au projet, chaque média s'envoie depuis l'ordinateur : JPEG, PNG, WebP ou AVIF jusqu'à 8 Mo, MP4 ou WebM jusqu'à 50 Mo. Le fichier part du navigateur vers le stockage, avec une autorisation que l'admin donne pour ce seul fichier. L'image d'attente d'une vidéo est tirée de sa première image, et se remplace. Sans stockage, l'envoi est désactivé et on indique l'adresse d'un fichier du site (`/projects/...`).
+
+Une page publiée est gardée en cache : une publication, un masquage ou un texte enregistré la renouvelle aussitôt.
 
 ### Variables d'environnement
 
@@ -70,6 +92,7 @@ Dans l'admin, la page « Liens » crée une adresse par personne ou par candidat
 | `ADMIN_PATH` | Adresse de l'admin, sans barre oblique | 6 à 64 caractères : minuscules, chiffres, tirets |
 | `ADMIN_PASSWORD` | Mot de passe de l'admin | Long, et utilisé nulle part ailleurs |
 | `APP_SECRET` | Signe la session et l'empreinte des visiteurs | 32 caractères aléatoires au moins (`openssl rand -hex 32`) |
+| `BLOB_READ_WRITE_TOKEN` | Clé du stockage des images et vidéos | Ajoutée par Vercel quand un stockage Blob est relié au projet (Storage → Blob). Facultative : sans elle, l'envoi de fichiers est désactivé |
 
 Changer `ADMIN_PASSWORD` ou `APP_SECRET` déconnecte l'admin. Changer `APP_SECRET` fait aussi recompter comme nouveaux les visiteurs du jour.
 
@@ -102,9 +125,10 @@ src/
   components/              sections (hero, terminal, cartes projets, expertise, stack, contact…)
   components/media.tsx     vidéo en lecture auto, cadres navigateur / fenêtre, écrans d'app
   components/tracker.tsx   démarre le suivi dans le navigateur
-  components/admin/        tableau de bord : chiffres, graphique, listes, visites, liens
+  components/admin/        barre latérale, tableau de bord, visites, liens, formulaires des projets et des textes
   lib/tracking/            suivi : messages, provenance, appareil, empreinte, enregistrement
-  lib/admin/               session, connexion, statistiques, visites, liens
+  lib/admin/               session, connexion, statistiques, visites, liens, actions de contenu, règles d'envoi
+  lib/content/             formes des formulaires, rubriques, modèle d'un projet, lecture et écriture du contenu
   db/                      schéma et accès à la base
   public/projects/         captures réelles de chaque projet (images et vidéos de 5 s)
   content/                 contenu FR / EN
@@ -119,6 +143,7 @@ vercel.json                région des fonctions (Francfort, comme la base)
 - [ ] Ajouter une vidéo de Cadence (pour l'instant, seulement des captures)
 - [ ] Définir `NEXT_PUBLIC_SITE_URL` (ex. `https://gedeon.dev`). Sur Vercel, le domaine de production est utilisé par défaut.
 - [ ] Admin et suivi : relier une base Neon au projet (région Francfort), définir `ADMIN_PATH`, `ADMIN_PASSWORD` et `APP_SECRET` dans Vercel, puis lancer `pnpm db:migrate` sur la base de production.
+- [ ] Contenu depuis l'admin : relancer `pnpm db:migrate` sur la base de production **avant** de déployer (deux tables de plus), relier un stockage Blob au projet pour l'envoi de fichiers, puis, une fois en ligne, ouvrir « Projets » et cliquer « Importer les projets du site ».
 
 ## Déploiement
 

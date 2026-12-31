@@ -371,6 +371,22 @@ quand le stockage est relié au projet.
 - Le relecteur du design a posé cinq questions ; je les ai toutes tranchées
   moi-même (points ci-dessus), sans revenir vers Gédéon.
 
+**Décidé en cours de route**
+
+- Gédéon, le 31 décembre 2026 : « toujours des composants custom, pas de
+  truc natif du navigateur ». Les choix, les volets, la confirmation
+  d'archivage, le bouton d'envoi et sa progression sont dessinés par le site.
+  J'ai étendu la règle aux infobulles et aux bulles de validation de l'admin ;
+  le bouton « copier l'e-mail » du site public garde son infobulle.
+- Moi : la page publique d'un projet attend sa version complète à la première
+  visite (`ensureStatic = "navigation"`). Sans cela, un projet publié après le
+  déploiement s'affichait d'abord comme introuvable, puis gardait le titre et
+  l'adresse canonique de l'accueil.
+- Moi : l'aperçu d'un brouillon s'affiche hors du cadre de l'admin, à la
+  largeur du site.
+- Moi : l'autorisation d'envoi vérifie aussi la destination du fichier, pas
+  seulement son type.
+
 ## 8. Laissé au constructeur
 
 - Le dessin exact de la barre, des icônes, du thème clair et des formulaires,
