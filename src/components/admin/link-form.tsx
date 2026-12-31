@@ -25,7 +25,7 @@ export function LinkForm({ siteUrl }: { siteUrl: string }) {
   const code = typedCode ?? slugify(label);
 
   return (
-    <form action={formAction} className="max-w-xl">
+    <form action={formAction} noValidate className="max-w-xl">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm text-muted">
           Pour qui
@@ -33,7 +33,7 @@ export function LinkForm({ siteUrl }: { siteUrl: string }) {
             name="label"
             value={label}
             onChange={(event) => setLabel(event.target.value)}
-            required
+            aria-required="true"
             maxLength={80}
             placeholder="Acme, candidature développeur"
             className={fieldClass}
@@ -45,7 +45,7 @@ export function LinkForm({ siteUrl }: { siteUrl: string }) {
             name="slug"
             value={code}
             onChange={(event) => setTypedCode(event.target.value)}
-            required
+            aria-required="true"
             maxLength={40}
             autoCapitalize="none"
             spellCheck={false}

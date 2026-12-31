@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCount, formatWhen } from "@/lib/admin/labels";
 import { linkUrl } from "@/lib/admin/link-code";
 import type { LinkRow } from "@/lib/admin/links";
+import { ArchiveLink } from "./archive-link";
 import { CopyButton } from "./copy-button";
 
 // The personalized links in use: their address to copy, how often each was
@@ -52,28 +53,7 @@ export function LinkTable({
             </p>
             <div className="flex shrink-0 items-start gap-2">
               <CopyButton text={url} />
-              {/* Archiving cannot be undone from here, so it asks twice. The
-                  confirmation floats over the list: opening it moves nothing. */}
-              <details name="archiver" className="relative text-sm">
-                <summary className="cursor-pointer rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">
-                  Archiver
-                </summary>
-                <form
-                  action={archive}
-                  className="absolute left-0 z-10 mt-2 w-60 rounded-lg border border-line-strong bg-surface p-4 lg:right-0 lg:left-auto"
-                >
-                  <input type="hidden" name="slug" value={link.slug} />
-                  <p className="text-muted">
-                    Le lien quitte cette liste. Ses visites restent, et son code ne pourra plus resservir.
-                  </p>
-                  <button
-                    type="submit"
-                    className="mt-3 rounded-md border border-rose/50 px-3 py-1.5 text-rose transition-colors hover:bg-rose/10"
-                  >
-                    Confirmer l&apos;archivage
-                  </button>
-                </form>
-              </details>
+              <ArchiveLink slug={link.slug} archive={archive} />
             </div>
           </li>
         );

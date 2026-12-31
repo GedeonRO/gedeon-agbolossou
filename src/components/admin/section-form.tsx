@@ -44,6 +44,9 @@ export function SectionForm({ sectionKey, title, shape, initial, defaults, edite
   // The admin keeps the page that was just left in the document, hidden, so
   // this form can be there twice: each copy gets ids of its own.
   const uid = useId();
+  // Closed on arrival: nine sections fit on one screen.
+  const [open, setOpen] = useState(false);
+  const panel = `${uid}${sectionKey}-panel`;
 
   // The server sent the texts again (after a save, cleaned up): they become
   // the reference, and replace what is on screen unless it is being edited.
@@ -96,16 +99,24 @@ export function SectionForm({ sectionKey, title, shape, initial, defaults, edite
   const quiet = "rounded-lg border border-line-strong px-4 py-2 text-sm text-muted transition-colors hover:text-fg disabled:opacity-40";
 
   return (
-    <details className="group border-b border-line">
-      <summary className="flex cursor-pointer list-none items-center gap-4 py-4 [&::-webkit-details-marker]:hidden">
-        <h2 className="font-medium">{title}</h2>
-        <span className={`ml-auto text-sm ${dirty ? "text-fg" : "text-muted"}`}>
-          {dirty ? "Modifications non enregistrées" : edited ? "Modifié" : "Texte d'origine"}
-        </span>
-        <ChevronDown className="shrink-0 text-muted transition-transform group-open:rotate-180" />
-      </summary>
+    <section className="border-b border-line">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panel}
+          onClick={() => setOpen((now) => !now)}
+          className="group flex w-full items-center gap-4 py-4 text-left"
+        >
+          <span className="font-medium">{title}</span>
+          <span className={`ml-auto text-sm font-normal ${dirty ? "text-fg" : "text-muted"}`}>
+            {dirty ? "Modifications non enregistrées" : edited ? "Modifié" : "Texte d'origine"}
+          </span>
+          <ChevronDown className="shrink-0 text-muted transition-transform group-aria-expanded:rotate-180" />
+        </button>
+      </h2>
 
-      <div className="pt-2 pb-8">
+      <div id={panel} hidden={!open} className="pt-2 pb-8">
         <ShapeEditor shape={shape} value={value} onChange={change} errors={errors} idPrefix={`${uid}${sectionKey}`} />
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -137,6 +148,6 @@ export function SectionForm({ sectionKey, title, shape, initial, defaults, edite
           </p>
         </div>
       </div>
-    </details>
+    </section>
   );
 }

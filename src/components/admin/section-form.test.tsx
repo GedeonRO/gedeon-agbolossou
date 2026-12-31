@@ -53,3 +53,15 @@ test("two forms in one document share no id", () => {
   expect(ids.length).toBeGreaterThan(6);
   expect(new Set(ids).size).toBe(ids.length);
 });
+
+test("a section opens from a button of the site and is closed on arrival", () => {
+  const html = render(false);
+  expect(html).not.toContain("<details");
+  const opener = html.match(/<button[^>]*aria-expanded="[^"]*"[^>]*>/)?.[0] ?? "";
+  expect(opener).toContain('aria-expanded="false"');
+  const panel = opener.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
+  const drawn = (html.match(/<div[^>]*>/g) ?? []).find((each) => each.includes(`id="${panel}"`)) ?? "";
+  expect(drawn).toContain('hidden=""');
+  // The name of the section is a heading, and the heading is the button.
+  expect(html).toMatch(/<h2[^>]*><button/);
+});

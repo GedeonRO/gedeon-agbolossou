@@ -16,7 +16,7 @@ export function NewProjectForm({ siteUrl, create }: { siteUrl: string; create: C
   const slug = typedSlug ?? slugify(name);
 
   return (
-    <form action={formAction} className="max-w-xl">
+    <form action={formAction} noValidate className="max-w-xl">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm text-muted">
           Nom
@@ -24,7 +24,7 @@ export function NewProjectForm({ siteUrl, create }: { siteUrl: string; create: C
             name="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            required
+            aria-required="true"
             maxLength={60}
             className={`mt-2 ${FIELD}`}
           />
@@ -35,7 +35,7 @@ export function NewProjectForm({ siteUrl, create }: { siteUrl: string; create: C
             name="slug"
             value={slug}
             onChange={(event) => setTypedSlug(event.target.value)}
-            required
+            aria-required="true"
             maxLength={40}
             autoCapitalize="none"
             spellCheck={false}

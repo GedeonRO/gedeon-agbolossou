@@ -36,10 +36,12 @@ test("every entry keeps its name when collapsed", () => {
   const html = render();
   for (const item of NAV_ITEMS) {
     const label = item.label.replace("'", "&#x27;");
-    // The name stays in the markup for screen readers, and shows as a tooltip.
-    expect(html).toContain(`title="${label}"`);
-    expect(html).toContain(`>${label}</span>`);
+    // The name stays in the markup for screen readers; collapsed, the site
+    // draws it beside the icon on hover or keyboard focus.
+    expect(html).toMatch(new RegExp(`<span class="[^"]*nav-name[^"]*">${label}</span>`));
   }
+  // Never the browser's own tooltip.
+  expect(html).not.toMatch(/ title="/);
 });
 
 test("has the theme, collapse and sign-out controls", () => {

@@ -16,11 +16,12 @@ export const NAV_ITEMS: readonly { segment: string | null; sub: string; label: s
   { segment: "presentation", sub: "/presentation", label: "Présentation", icon: PenLine },
 ];
 
-// One row of the sidebar: an icon and its name. Reduced, the name leaves the
-// screen but not the page, so it is still read out; `title` shows it on hover.
+// One row of the sidebar: an icon and its name. Reduced, the name stays in the
+// page, so it is still read out, and the site draws it beside the icon on
+// hover or keyboard focus (`nav-row` and `nav-name` in globals.css).
 const ROW =
-  "group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors nav-collapsed:md:justify-center nav-collapsed:md:px-0";
-const NAME = "truncate nav-collapsed:md:sr-only";
+  "nav-row group relative flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors nav-collapsed:md:justify-center nav-collapsed:md:px-0";
+const NAME = "nav-name truncate";
 const QUIET = "text-muted hover:bg-fg/5 hover:text-fg";
 
 const serverTheme = (): Theme => "dark";
@@ -86,7 +87,7 @@ export function Sidebar({ base, logout }: { base: string; logout: () => Promise<
           </button>
         </div>
 
-        <nav aria-label="Sections de l'admin" className="flex-1 space-y-1 overflow-y-auto px-3 py-2 nav-collapsed:md:px-2">
+        <nav aria-label="Sections de l'admin" className="flex-1 space-y-1 overflow-y-auto px-3 py-2 nav-collapsed:md:overflow-visible nav-collapsed:md:px-2">
           {NAV_ITEMS.map((item) => {
             const current = item.segment === active;
             const ItemIcon = item.icon;
@@ -94,7 +95,6 @@ export function Sidebar({ base, logout }: { base: string; logout: () => Promise<
               <Link
                 key={item.sub}
                 href={base + item.sub}
-                title={item.label}
                 aria-current={current ? "page" : undefined}
                 onClick={() => setOpen(false)}
                 className={`${ROW} ${current ? "bg-fg/10 font-medium text-fg" : QUIET}`}
@@ -110,7 +110,6 @@ export function Sidebar({ base, logout }: { base: string; logout: () => Promise<
           <button
             type="button"
             aria-pressed={light}
-            title="Mode clair"
             onClick={() => setTheme(light ? "dark" : "light")}
             className={`${ROW} ${QUIET}`}
           >
@@ -120,7 +119,6 @@ export function Sidebar({ base, logout }: { base: string; logout: () => Promise<
           <button
             type="button"
             aria-expanded={!collapsed}
-            title={collapsed ? "Agrandir le menu" : "Réduire le menu"}
             onClick={() => setNav(collapsed ? "open" : "collapsed")}
             className={`${ROW} ${QUIET} max-md:hidden`}
           >
@@ -128,7 +126,7 @@ export function Sidebar({ base, logout }: { base: string; logout: () => Promise<
             <span className={NAME}>{collapsed ? "Agrandir le menu" : "Réduire le menu"}</span>
           </button>
           <form action={logout}>
-            <button type="submit" title="Déconnexion" className={`${ROW} ${QUIET}`}>
+            <button type="submit" className={`${ROW} ${QUIET}`}>
               <LogOut className="shrink-0 text-lg" />
               <span className={NAME}>Déconnexion</span>
             </button>
