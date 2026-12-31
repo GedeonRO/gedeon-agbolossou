@@ -53,7 +53,7 @@ export function Hero({ lang, t, role, terminal }: HeroProps) {
 
       <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10">
         <div>
-          {site.available ? (
+          {site.available && t.status ? (
             <p
               style={delay(0)}
               className="mb-8 inline-flex animate-enter items-center gap-2.5 rounded-full border border-line bg-white/[0.03] px-3.5 py-1.5 text-sm text-muted"

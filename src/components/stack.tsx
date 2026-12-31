@@ -11,7 +11,7 @@ export function Stack({ t }: { t: Dictionary["stack"] }) {
         <dl className="mt-16 border-t border-line">
           {t.groups.map((group, i) => (
             <Reveal
-              key={group.label}
+              key={i}
               delay={i * 0.05}
               className="group grid gap-4 border-b border-line py-7 transition-colors hover:bg-white/[0.015] md:grid-cols-[220px_1fr] md:items-center"
             >
@@ -20,9 +20,9 @@ export function Stack({ t }: { t: Dictionary["stack"] }) {
                 {group.label}
               </dt>
               <dd className="flex flex-wrap gap-2">
-                {group.items.map((item) => (
+                {group.items.map((item, j) => (
                   <span
-                    key={item}
+                    key={j}
                     className="rounded-full border border-line bg-surface/50 px-4 py-2 text-[15px] transition-all duration-300 hover:-translate-y-0.5 hover:border-acid/60 hover:text-acid"
                   >
                     {item}

@@ -103,8 +103,8 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
             <p className="mt-5 max-w-md text-lg leading-relaxed text-fg/85">{project.tagline[lang]}</p>
 
             <ul className="mt-6 flex flex-wrap gap-1.5" aria-label={t.stack}>
-              {project.stack.slice(0, 5).map((tech) => (
-                <li key={tech} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
+              {project.stack.slice(0, 5).map((tech, i) => (
+                <li key={i} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
                   {tech}
                 </li>
               ))}
@@ -112,8 +112,8 @@ function ProjectCard({ project, index, count, lang, t, progress, stacked }: Proj
 
             {project.links?.length ? (
               <ul className="relative z-40 mt-5 flex flex-wrap gap-x-5 gap-y-1">
-                {project.links.map((link) => (
-                  <li key={link.href}>
+                {project.links.map((link, i) => (
+                  <li key={i}>
                     <a
                       href={link.href}
                       target="_blank"

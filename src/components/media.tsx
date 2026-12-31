@@ -42,7 +42,7 @@ export function AutoplayVideo({ video, label, sizes }: { video: NonNullable<Proj
         onPlaying={() => setPlaying(true)}
         className="block h-auto w-full"
       >
-        <source src={video.src} type="video/mp4" />
+        <source src={video.src} type={/\.webm(?:$|[?#])/i.test(video.src) ? "video/webm" : "video/mp4"} />
       </video>
       <Image
         src={video.poster}

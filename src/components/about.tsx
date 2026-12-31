@@ -16,14 +16,14 @@ export function About({ lang, t }: { lang: Locale; t: Dictionary["about"] }) {
         <div className="mt-16 grid gap-16 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
           <Reveal>
             <div className="space-y-5 text-lg leading-relaxed text-fg/85">
-              {t.bio.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+              {t.bio.map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
               ))}
             </div>
 
             <dl className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-              {t.facts.map((fact) => (
-                <div key={fact.label} className="bg-ink-2 p-5">
+              {t.facts.map((fact, i) => (
+                <div key={i} className="bg-ink-2 p-5">
                   <dt className="font-mono text-[11px] tracking-[0.15em] text-dim uppercase">{fact.label}</dt>
                   <dd className="mt-2 text-fg">{fact.value}</dd>
                 </div>
@@ -60,7 +60,7 @@ export function About({ lang, t }: { lang: Locale; t: Dictionary["about"] }) {
             <h3 className="font-mono text-xs tracking-[0.2em] text-dim uppercase">{t.timelineTitle}</h3>
             <ol className="mt-8 border-l border-line">
               {t.timeline.map((item, i) => (
-                <li key={`${item.period}-${item.place}`} className="relative pb-9 pl-8 last:pb-0">
+                <li key={i} className="relative pb-9 pl-8 last:pb-0">
                   <span
                     aria-hidden="true"
                     className={`absolute top-1.5 -left-[5px] size-[9px] rounded-full border ${

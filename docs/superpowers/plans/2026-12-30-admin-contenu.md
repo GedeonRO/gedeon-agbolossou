@@ -23,7 +23,7 @@
 - Toute action serveur commence par `await requireAdmin()` et valide elle-même ce qu'elle reçoit.
 - Avec Cache Components, lire `cookies()`, `headers()` ou `searchParams` hors d'un `<Suspense>` est une erreur de build.
 - pnpm. Un commit par tâche sur `feat/admin-suivi-visites`. Ne pas pousser avant la fin.
-- Chaque tâche se termine par `pnpm test`, `pnpm typecheck`, `pnpm lint` et `env -u DATABASE_URL pnpm build` verts.
+- Chaque tâche se termine par `pnpm test`, `pnpm typecheck`, `pnpm lint` et `DATABASE_URL= pnpm build` verts.
 
 ## Review Focus
 
@@ -348,7 +348,7 @@ export function CaseStudy(props: { project: Project; next: Project; lang: Locale
   - `case-study.test.tsx` — `a project without figures or highlights shows neither section` (`renderToStaticMarkup` : pas de `<dl` de chiffres, pas de titre de points techniques) ; `a full project shows its name, tagline and next project`.
 - [ ] **Step 2: Run** — Expected: FAIL.
 - [ ] **Step 3: Implement `load.ts`, `cached.ts`, `case-study.tsx`, then switch the pages, the sitemap, the image config and the hero.**
-- [ ] **Step 4: Run** `pnpm test && pnpm typecheck && pnpm lint && env -u DATABASE_URL pnpm build` — Expected: tout vert ; dans la sortie du build, `/[lang]` et `/[lang]/work/[slug]` restent prérendus, avec les 14 pages de projets.
+- [ ] **Step 4: Run** `pnpm test && pnpm typecheck && pnpm lint && DATABASE_URL= pnpm build` — Expected: tout vert ; dans la sortie du build, `/[lang]` et `/[lang]/work/[slug]` restent prérendus, avec les 14 pages de projets.
 - [ ] **Step 5: Commit** — `git commit -m "Read the site's content through one cached loader"`
 
 ---
@@ -587,7 +587,7 @@ export function uploadPath(kind: UploadKind, fileName: string): string; // "proj
 - Modify: `README.md`, `docs/superpowers/specs/2026-12-30-admin-contenu-design.md` (si une décision a changé en route)
 
 - [ ] **Step 1: README** — la partie « Admin » gagne : les pages Projets et Présentation, le stockage Blob (`BLOB_READ_WRITE_TOKEN`), la migration à passer avant le déploiement, le bouton d'import, le fait que le site retombe sur le contenu du code sans base.
-- [ ] **Step 2: Gate** — `pnpm test && pnpm typecheck && pnpm lint && env -u DATABASE_URL pnpm build` — Expected: tout vert.
+- [ ] **Step 2: Gate** — `pnpm test && pnpm typecheck && pnpm lint && DATABASE_URL= pnpm build` — Expected: tout vert.
 - [ ] **Step 3: Sans base** — `next start` sans `DATABASE_URL` : `/fr`, `/en`, `/fr/work/boble` répondent 200 ; `/fr/work/zzz` répond 404 ; le HTML de `/fr` contient les textes du code.
 - [ ] **Step 4: Avec la base de test (PGlite, patch d'aperçu, jamais commité)** — dans le navigateur : connexion ; barre réduite puis agrandie, thème clair puis sombre, rechargement qui garde les deux ; largeur 390 px, menu ouvert puis fermé ; import (7 projets « En ligne ») ; un texte de l'accroche modifié puis lu sur `/fr` et `/en`, puis « Revenir au texte d'origine » ; nouveau projet enregistré incomplet, aperçu, refus de publier, complété avec des fichiers du site, publié : sa page répond 200, il est dans la liste de l'accueil, le terminal et `sitemap.xml` ; modification sans publication invisible sur le site ; masqué : 404 et absent de la liste ; une visite sur ce projet apparaît sous son nom dans « Visites ».
 - [ ] **Step 5: Sans session** — chaque nouvelle adresse (`/projets`, `/presentation`, `/medias/envoi`, l'aperçu) sous le chemin interne répond comme une page manquante, et le chemin secret n'apparaît dans aucune réponse.

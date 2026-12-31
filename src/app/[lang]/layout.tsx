@@ -5,8 +5,8 @@ import { Footer } from "@/components/footer";
 import { MotionProvider } from "@/components/motion";
 import { Nav } from "@/components/nav";
 import { Tracker } from "@/components/tracker";
-import { dictionary } from "@/content/dictionary";
 import { site } from "@/content/site";
+import { getDictionary } from "@/lib/content/cached";
 import { hasLocale, locales } from "@/lib/i18n";
 import "../globals.css";
 
@@ -27,7 +27,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  const t = dictionary[lang];
+  const t = await getDictionary(lang);
   return {
     metadataBase: new URL(site.url),
     title: { default: `${site.name} — ${t.meta.role}`, template: `%s — ${site.name}` },
@@ -56,7 +56,7 @@ export const viewport: Viewport = {
 export default async function LangLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = dictionary[lang];
+  const t = await getDictionary(lang);
 
   return (
     <html
