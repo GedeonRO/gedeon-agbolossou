@@ -20,7 +20,7 @@ export function CopyButton({ text }: { text: string }) {
       type="button"
       onClick={copy}
       aria-live="polite"
-      className="min-w-18 rounded-md border border-line-strong px-3 py-1.5 text-sm transition-colors hover:bg-white/5"
+      className="min-w-18 rounded-md border border-line-strong px-3 py-1.5 text-sm transition-colors hover:bg-fg/5"
     >
       {copied ? "Copié" : "Copier"}
     </button>

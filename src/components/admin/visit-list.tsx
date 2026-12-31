@@ -27,7 +27,7 @@ export function VisitList({ visits, base, now }: { visits: VisitSummary[]; base:
           <li key={visit.id}>
             <Link
               href={`${base}/visites/${visit.id}`}
-              className="flex flex-col gap-1 py-3 text-sm transition-colors hover:bg-white/[0.03] sm:flex-row sm:gap-6 sm:px-2"
+              className="flex flex-col gap-1 py-3 text-sm transition-colors hover:bg-fg/[0.03] sm:flex-row sm:gap-6 sm:px-2"
             >
               <time dateTime={visit.startedAt.toISOString()} className="shrink-0 text-dim tabular-nums sm:w-28">
                 {formatWhen(visit.startedAt, now)}
